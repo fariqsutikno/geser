@@ -1,0 +1,10 @@
+{
+  "name": "Geser",
+  "short_name": "Geser",
+  "description": "Make Instagram carousels, stories and presentation slides on your own computer.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#171B2E",
+  "theme_color": "#171B2E",
+  "icons": [{ "src": "assets/ikon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

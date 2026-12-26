@@ -1,6 +1,6 @@
 // Run: node tests/tes.js
 const assert = require('node:assert');
-const { readFileSync } = require('node:fs');
+const { existsSync, readdirSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
 const AKAR = join(__dirname, '..');
@@ -375,5 +375,13 @@ jahat((k, s) => { s.gaya.jarakHuruf = 1e9; });
 jahat(k => { k.setup.nomorDi = 'x'; });
 jahat(k => { k.setup.ukuran = '2:1'; });
 jahat(k => { k.setup.ukuranNomor = 'x'; });
+
+// Offline: the service worker must list every file the app loads
+const sw = readFileSync(join(AKAR, 'sw.js'), 'utf8');
+const BERKAS_APP = new Function('self', `${sw}; return BERKAS_APP;`)({ addEventListener() {} });
+const dimuat = [...readFileSync(join(AKAR, 'index.html'), 'utf8').matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1]);
+const fontAda = readdirSync(join(AKAR, 'fonts')).filter(f => f.endsWith('.ttf')).map(f => `fonts/${f}`);
+assert.deepEqual([...dimuat, ...fontAda].filter(f => !BERKAS_APP.includes(f)), []);
+for (const f of BERKAS_APP) assert(existsSync(join(AKAR, f)), `${f} is listed in sw.js but missing`);
 
 console.log('All tests passed.');

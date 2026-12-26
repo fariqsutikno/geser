@@ -15,7 +15,7 @@ No account, no upload, no packages to install. *Geser* is Indonesian for "swipe"
 ![Python 3](https://img.shields.io/badge/python-3-12372A)
 ![306 layouts](https://img.shields.io/badge/layouts-306-12372A)
 
-[Cara pakai](#cara-pakai-bahasa-indonesia) · [Quick start](#quick-start) · [Features](#features) · [First carousel](#make-your-first-carousel) · [Create with AI](#create-a-layout-with-ai) · [How it works](#how-it-works) · [Contributing](#contributing)
+[Cara pakai](#cara-pakai-bahasa-indonesia) · [Quick start](#quick-start) · [Install](#install-it-and-use-it-offline) · [Features](#features) · [First carousel](#make-your-first-carousel) · [Create with AI](#create-a-layout-with-ai) · [How it works](#how-it-works) · [Contributing](#contributing)
 
 <img src="docs/images/hero.webp" alt="Five finished slides side by side: a photo cover, an article in color bands, a comparison table, a month calendar and a story countdown">
 
@@ -25,7 +25,9 @@ No account, no upload, no packages to install. *Geser* is Indonesian for "swipe"
 
 Geser dipakai untuk membuat carousel, story, dan slide di komputer sendiri. Tampilannya berbahasa Inggris.
 
-**Yang dibutuhkan:** Python 3 dan browser Chrome, Chromium, atau Brave. Sudah dites di Linux; di Windows dan macOS belum.
+**Versi web (tanpa Python):** kalau Geser sudah di-host, misalnya di GitHub Pages, cukup buka alamatnya di Chrome atau Brave, lalu klik **Install** di address bar kalau mau jadi seperti aplikasi. [Cara host](#install-it-and-use-it-offline). Langkah 1 dan 2 di bawah dilewati.
+
+**Versi lokal, yang dibutuhkan:** Python 3 dan browser Chrome, Chromium, atau Brave. Sudah dites di Linux; di Windows dan macOS belum.
 
 1. Di halaman ini klik **Code > Download ZIP**, lalu ekstrak.
 2. Buka terminal di folder hasil ekstrak, jalankan `python3 run.py` (Windows: `py run.py`).
@@ -44,8 +46,8 @@ Geser memang menyimpan draf sementara di browser, tetapi draf itu hilang kalau d
 ## Why Geser
 
 - **Private.** Your text, photos and fonts stay on your computer. Geser sends nothing.
-- **Works offline.** After you download it, you need no internet. Only **Create with AI** uses an outside service.
-- **No account, no build.** Plain HTML, CSS and JavaScript, served by a small Python script.
+- **Works offline.** After you download it, or after your first visit to a hosted copy, it needs no internet. Only **Create with AI** uses an outside service.
+- **No account, no build.** Plain HTML, CSS and JavaScript, served by a small Python script or any static host.
 - **Layouts you can change.** A layout is a start, not a locked template. Move, add, hide and restyle anything.
 - **Set up your brand once.** Colors, fonts, logos and margins apply to every slide.
 
@@ -190,6 +192,18 @@ Categories=Graphics;
 
 </details>
 
+## Install it and use it offline
+
+Geser is a set of static files, so any HTTPS static host can serve it, and visitors need no Python. With GitHub Pages:
+
+1. In your repository, open **Settings > Pages**.
+2. Choose **Deploy from a branch**, then `main` and `/ (root)`, and save.
+3. After a few minutes, open `https://<username>.github.io/<repository>/`.
+
+In Chrome or a similar browser, choose **Install** in the address bar to get Geser in its own window.
+
+After the first visit it should open without internet, and it loads the newest version whenever you are online. Offline opening has not been tested yet.
+
 ## Make your first carousel
 
 1. Open **Setup**. Choose a brand and a slide size: Feed 4:5 (1080×1350) or 3:4 (1080×1440), Square 1:1 (1080×1080), Story 9:16 (1080×1920), or Presentation 16:9 (1920×1080) or 4:3 (1440×1080). To change colors and fonts, open the menu next to the brand and choose **Edit**. Press **Save**.
@@ -294,14 +308,14 @@ On macOS, use Cmd in place of Ctrl.
 
 ## Your work, backups and privacy
 
-Designs save automatically in your browser's storage (IndexedDB) on this computer, not in the Geser folder. They belong to one browser profile and one address, `http://localhost:4180`. Another browser, profile or port shows an empty Geser.
+Designs save automatically in your browser's storage (IndexedDB) on this computer, not in the Geser folder. They belong to one browser profile and one address, such as `http://localhost:4180` or your hosted copy. Another browser, profile or address shows an empty Geser. To move a design, save it as a `.geser` file and open it there.
 
 > [!WARNING]
 > Clearing site data for that address deletes your work. Updating or moving the Geser folder does not.
 
 **Back up** with the top left menu > **Save as .geser**. The file has the design, its brand, and the photos, logos and fonts it uses. It does not have your other designs, saved layouts, favorites or margin presets. Open it with **Open .geser file**.
 
-**Privacy.** Nothing leaves your computer through Geser. It has no analytics and loads no outside files, and its server listens on your computer only. If you use **Create with AI**, you send the copied prompt, and anything you attach, to that AI service yourself.
+**Privacy.** Nothing leaves your computer through Geser. It has no analytics and loads no outside files. The local server listens on your computer only. With a hosted copy, your browser downloads the app from that host, and your designs stay in your browser. If you use **Create with AI**, you send the copied prompt, and anything you attach, to that AI service yourself.
 
 ## How it works
 
@@ -327,6 +341,7 @@ Scripts are in `js/` and styles in `css/`.
 | File | What it owns |
 |---|---|
 | `run.py` | Local server and window |
+| `sw.js`, `manifest.json` | Offline copy and installing |
 | `layout.js` | Slide sizes, text roles, default brand, layouts, categories and tags |
 | `teks.js` | Rich text |
 | `slide.js` | Drawing one slide, fonts, photo effects, logo and markers |

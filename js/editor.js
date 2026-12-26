@@ -527,3 +527,5 @@ async function mulai(isRebut = false) {
 }
 document.fonts.addEventListener('loadingdone', () => isPegangData && gambarPanggung());
 mulai().catch(galat => { console.error(galat); layarPenuh(`Geser couldn’t start: ${galat.message}`, 'Try again', () => location.reload()); });
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(galat => console.warn('Offline mode is off:', galat));
