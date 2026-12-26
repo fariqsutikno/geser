@@ -142,12 +142,13 @@ function periksaFile(teksFile) {
   if (isi.versi > VERSI_FILE) throw new Error('This file was made with a newer version of Geser.');
   const isBlokSah = b => typeof b?.id === 'string' && Object.hasOwn(GAMBAR_JENIS, b.jenis)
     && (b.jenis !== 'teks' || Object.hasOwn(PERAN, b.peran)) && (!b.teks || (Array.isArray(b.teks) && b.teks.every(p => typeof p.isi === 'string')))
+    && (b.jenis !== 'daftar' || (b.butir || []).every(poin => Object.values(poin?.kaya || {}).every(runs => Array.isArray(runs) && runs.every(p => typeof p?.isi === 'string'))))
     && (b.jenis !== 'grafik' || (Object.hasOwn(GAMBAR_GRAFIK, b.model) && Array.isArray(b.contoh) && b.contoh.length))
     && (b.jenis !== 'kolom' || (Array.isArray(b.kolom) && b.kolom.every(anak => Array.isArray(anak) && anak.every(isBlokSah))))
     && (!Object.hasOwn(isElemenSah, b.jenis) || isElemenSah[b.jenis](b))
     && isBoleh(b.putar, p => isRentang(p, BATAS_PUTAR_DERAJAT)) && isBoleh(b.jarakParagraf, n => isRentang(n, BATAS_JARAK_PARAGRAF))
     && isBoleh(b.ekor, e => POSISI_PENANDA.includes(e)) && [b.indentasi, b.cermin].every(isBolehBoolean)
-    && isBoleh(b.lebar, n => isRentang(n, BATAS_LEBAR_PERSEN)) && isBoleh(b.tinggiMin, n => isRentang(n, BATAS_TINGGI_MIN_PX)) && isBoleh(b.tegakIsi, t => Object.hasOwn(NAMA_TEGAK_ISI, t))
+    && isBoleh(b.lebar, n => isRentang(n, BATAS_LEBAR_PERSEN)) && isBoleh(b.tinggiMin, n => isRentang(n, BATAS_TINGGI_MIN_PX)) && isBoleh(b.tegakIsi, t => Object.hasOwn(NAMA_TEGAK_ISI, t)) && isBoleh(b.tegakNomor, t => Object.hasOwn(NAMA_TEGAK_ISI, t))
     && isBoleh(b.ukuran, n => isRentang(n, BATAS_UKURAN_BLOK)) && isBoleh(b.jarakHuruf, n => isRentang(n, BATAS_JARAK_HURUF))
     && isBoleh(b.sudut, isSudutSah) && isBoleh(b.tepi, isTepiSah) && isBoleh(b.isianKotak, n => isRentang(n, BATAS_ISIAN_KOTAK_PX));
   const isBoleh = (isi, isCocok) => isi == null || isCocok(isi);

@@ -317,11 +317,12 @@ const GAMBAR_JENIS = {
 
 function isiPoin(model, poin, i) {
   if (model === 'tabel') return [h('b', {}, poin.judul), ...selTabel(poin).map(sel => h(i ? 'p' : 'b', {}, sel))];
+  const tulis = (tag, sifat, isTebal) => { const elemen = h(tag); tulisPotongan(elemen, potonganPoin(poin, sifat), isTebal, false); return elemen; };
   return [
     (model === 'angka' || model === 'nomor') && h('span', { class: 'nomor' }, String(i + 1)),
     model === 'icon' && gambarIcon(poin.icon || 'circle'),
     model === 'ceklis' && gambarIcon('check'),
-    h('div', {}, poin.judul && h('b', {}, poin.judul), poin.isi && h('p', {}, poin.isi)),
+    h('div', {}, poin.judul && tulis('b', 'judul', true), poin.isi && tulis('p', 'isi', false)),
   ];
 }
 const selTabel = poin => { const [kiri = '', kanan = ''] = (poin.isi || '').split('|'); return [kiri.trim(), kanan.trim()]; };
@@ -420,6 +421,7 @@ function gambarBlok(blok, konteks) {
   // Left is only the default, so for right-to-left text it means "where the line starts". A choice the user made stays.
   if (rata === 'kiri' && !blok.rataSendiri && (konteks.isRtl || elemen.getAttribute('dir') === 'rtl')) elemen.style.textAlign = konteks.isRtl ? 'right' : 'start';
   if (ekor) elemen.dataset.ekor = ekor;
+  if (blok.tegakNomor) elemen.dataset.nomor = blok.tegakNomor;
   // A mirrored right-aligned list or timeline moves its markers to the right too.
   if (balik?.datar && rata === 'kanan') elemen.classList.add('dicerminkan');
   return elemen;

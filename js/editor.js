@@ -116,7 +116,13 @@ function gambarLapisan(wadah, bingkai, slide) {
     const id = elemen.dataset.blok;
     elemen.draggable = true;
     elemen.addEventListener('dragstart', e => mulaiSeret(e, { blok: id }));
-    elemen.addEventListener('click', e => { e.stopPropagation(); pilihBlok(id); });
+    elemen.addEventListener('click', e => {
+      e.stopPropagation();
+      // A click on a list row goes straight to the box of that point.
+      const nomorBaris = [...elemen.querySelectorAll('.poin')].indexOf(e.target.closest('.poin'));
+      pilihBlok(id);
+      if (nomorBaris >= 0) fokusPoin(letak(slide, id).isi, nomorBaris);
+    });
   }
   return lapisan;
 }
@@ -129,6 +135,14 @@ function pilihBlok(id) {
   bukaLipatan(id);
   segarkan();
   document.querySelector(`[data-field="${id}"] .ketik`)?.focus();
+}
+
+// Empty points aren't drawn, so row numbers on the slide count filled points only.
+function fokusPoin(blok, nomorBaris) {
+  const terisi = [...(blok.butir || []).keys()].filter(i => isPoinTerisi(blok.butir[i]));
+  const nomor = terisi.length ? terisi[nomorBaris] : nomorBaris;
+  const sifat = (blok.butir || blok.contoh)?.[nomor]?.judul ? 'judul' : 'isi';
+  document.querySelector(`[data-kunci="${blok.id}-${nomor}-${sifat}"]`)?.focus();
 }
 
 // ---- Layers ----
@@ -171,7 +185,10 @@ function panelLapis() {
       !lipatanTertutup.has(kunci) && z.blok.map((b, n) => baris(b, `z${i}`, n, 1)),
     ];
   };
-  return [h('div', { class: 'pohon' }, slide.zona.map(barisArea))];
+  return [
+    tombol([gambarIcon('sparkles'), 'Tidy with AI'], bukaAiRapi, { class: 'berikon', disabled: Boolean(coba) || !isiUntukAi(slide).length, title: 'Keep the text on this slide and get a better layout for it' }),
+    h('div', { class: 'pohon' }, slide.zona.map(barisArea)),
+  ];
 }
 
 // ---- Slide strip ----

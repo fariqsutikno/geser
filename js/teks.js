@@ -16,6 +16,15 @@ function rapikanPotongan(potongan) {
   return rapi;
 }
 
+// A list point keeps plain text in `judul` and `isi`, and its formatting beside them in `kaya`.
+// The formatting only counts while it still spells the same text.
+function potonganPoin(poin, sifat) {
+  const polos = poin[sifat] || '', kaya = poin.kaya?.[sifat];
+  if (kaya && teksPolos(kaya) === polos) return kaya;
+  if (/\*\*|==/.test(polos)) return dariMarkah(polos);
+  return polos ? [{ isi: polos }] : [];
+}
+
 // Sample text markup: **bold words** (the rest turns muted) and ==highlighted words==.
 function dariMarkah(markah) {
   const isAdaTebal = markah.includes('**');

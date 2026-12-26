@@ -30,6 +30,9 @@
 .blok.daftar { font-size: calc(var(--px-paragraf) * var(--skala, 1) * var(--naikan, 1)); }
 .poin { display: flex; gap: 48px; align-items: center; padding: 0.8em 0; border-top: 2px solid color-mix(in srgb, var(--tinta) 22%, transparent); }
 .poin > * { min-width: 0; }
+.daftar[data-nomor=awal] .poin { align-items: flex-start; }
+.daftar[data-nomor=tengah] .poin { align-items: center; }
+.daftar[data-nomor=akhir] .poin { align-items: flex-end; }
 .poin .nomor { font-size: 5em; line-height: 0.9; font-weight: 700; width: 0.85em; flex: none; }
 .poin b { font-size: 1.272em; display: block; }
 .poin p { margin: 0; color: var(--redup); }

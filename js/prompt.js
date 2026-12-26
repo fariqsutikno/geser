@@ -3,7 +3,7 @@
 // Prompts for making your own layout or style with any AI chat, and the reading of what comes back.
 // The answer is untrusted text: every value is checked against a list, a pattern or a range.
 
-const BATAS_AI = { karakter: 20_000, area: 12, blok: 8, poin: 8, huruf: 300, nama: 60 };
+const BATAS_AI = { karakter: 20_000, area: 12, blok: 8, poin: 8, huruf: 900, nama: 60 };
 const POLA_JARAK = /^(0|auto|var\(--atas\)|var\(--bawah\)|-?\d{1,4}(\.\d{1,2})?(px|%))$/;
 const JARAK_MAKS = { px: 1400, '%': 100 };
 
@@ -114,6 +114,7 @@ Every block has "type" and may have "width" (20 to 100, percent) and "rotate" ($
 - button: "text", "icon", "style" (${Object.keys(TOMBOL_AI).join(', ')})
 - photo: "height" in px, "circle"
 - icon: "name" (a Lucide icon name), "size" in px, "color"
+- columns: "columns": 2 or 3 lists of blocks side by side, "widths" (one percent per column, 10 to 90). No columns inside columns.
 - line
 - space: "height" in px
 
@@ -135,6 +136,72 @@ What makes a good layout:
 - Put text on a photo only inside an area that has its own background.
 - Keep sample text short and concrete. Don't invent statistics.
 `;
+
+// ---- Tidying a slide the user already wrote ----
+const NAMA_JENIS_AI = { teks: 'text', tombol: 'button', daftar: 'list', grafik: 'chart', tabel: 'table', linimasa: 'timeline' };
+const PETUNJUK_HIERARKI_AI = `Work out the hierarchy before designing:
+1. Name what kind of slide this is: a hook or cover, one claim with its explanation, problem and solution, steps, a list of equals, a comparison, a definition, numbers or data, a quote, a call to action, or a mix.
+2. Give every piece of text a level: 1 the one thing to take away, 2 what supports it, 3 side notes (definitions, sources, extra tips).
+3. Let the kind decide level 1, for example the answer in problem and solution, the number in data, the action in a call to action, the question in a hook. It is not always the first or the longest text.
+
+Then show those levels:
+- Levels differ clearly in size and weight, not only color. Level 1 stands out most, level 3 is small and clearly apart.
+- Pieces on the same level look the same: equal steps, options or list items get equal treatment.
+- Highlight one thing only.
+- Reading order follows the logic: top to bottom, left to right.
+- A title takes at most two lines at full size. If it is longer, give it a smaller role.
+- Don't center or right align long paragraphs.`;
+
+// Only what the user typed counts, placeholders are not content.
+const isiUntukAi = slide => semuaBlok(slide).filter(b => Object.hasOwn(NAMA_JENIS_AI, b.jenis) && !b.hiasan && isTerisi(b)).map(b => ({
+  type: NAMA_JENIS_AI[b.jenis],
+  ...(b.jenis === 'teks' && { role: NAMA_PERAN_MD[b.peran] }),
+  content: b.teks ? teksPolos(b.teks) : b.butir,
+}));
+
+function susunPromptRapi(keinginan, slide, { ukuran = '4:5' } = {}) {
+  const jumlahFoto = semuaBlok(slide).filter(b => b.jenis === 'gambar' && b.gambar).length;
+  const format = susunPromptLayout('', { ukuran });
+  return `Lay out a slide I already wrote, so it reads well. Judge the hierarchy first, then design.
+
+My text, in reading order (the field names "judul", "isi", "kapan", "nilai" mean title, text, when, value):
+${JSON.stringify(isiUntukAi(slide), null, 1)}
+${jumlahFoto ? `The slide has ${jumlahFoto} photo(s). Keep a place for each.\n` : ''}${keinginan ? `What I want: ${keinginan}\n` : ''}
+Rules for the text:
+- Use every word exactly as written, once. Don't add, remove, translate or fix words. No new headings or labels.
+- You may split it into more blocks or turn it into a list. **bold** and ==highlight== work only in "text" blocks and list points, never in tables, charts, timelines or buttons.
+
+Areas must not overlap:
+- My text may wrap to more lines than you expect. Put all of it into ONE area from var(--atas) to var(--bawah), as blocks one after another. That can never overlap.
+- For things side by side, use a "columns" block inside that area, not a second area. A side note is a "text" block with "box" in its own column.
+- Don't leave a big empty area at the top or bottom. Give the area "start": "middle", or "spread" to fill the height. With little text, use bigger roles.
+- A lot of text is fine. Make it readable with a clear structure: smaller roles for level 2 and 3, columns, lists, boxes and lines. Never drop words to make room.
+
+Hierarchy:
+${PETUNJUK_HIERARKI_AI}
+
+Add one top level field "advice", a JSON list of 2 to 5 short strings such as ["...", "..."], in the language of my text: the kind of slide, what is level 1 and why, and what you changed.
+
+Format. Follow it, but use my text in place of any sample text:
+${format.slice(format.indexOf('Answer with one JSON'))}`;
+}
+
+// Words as a multiset, so blocks may be reordered and split but never rewritten.
+function kataIsi(nilai) {
+  if (typeof nilai === 'string') return nilai.replace(/\*\*|==/g, '').split(/[\s|]+/).filter(Boolean);
+  if (Array.isArray(nilai)) return nilai.flatMap(kataIsi);
+  return ['judul', 'isi', 'kapan', 'nilai'].flatMap(k => kataIsi(nilai?.[k] ?? []));
+}
+function cekKataSama(slide, tata) {
+  const sisa = isiUntukAi(slide).flatMap(b => kataIsi(b.content));
+  const tambahan = [];
+  for (const kata of semuaBlok({ zona: tata.tata }).flatMap(b => kataIsi(b.contoh ?? []))) {
+    const posisi = sisa.indexOf(kata);
+    if (posisi < 0) tambahan.push(kata); else sisa.splice(posisi, 1);
+  }
+  const sebut = (judul, daftar) => daftar.length ? ` ${judul}: ${daftar.slice(0, 8).join(' ')}.` : '';
+  if (sisa.length || tambahan.length) throw new Error(`The AI changed your text.${sebut('Missing', sisa)}${sebut('Added', tambahan)} Ask it to use your words exactly, then paste again.`);
+}
 
 // ---- Reading answers ----
 function ambilDesignMd(jawaban) {
@@ -177,7 +244,7 @@ function jarakSah(nilai, isInset, sebutan) {
     && Math.abs(parseFloat(b) || 0) <= (JARAK_MAKS[b.endsWith('%') ? '%' : 'px']));
   if (!isSah) throw new Error(`${sebutan} must be 1 to 4 values such as 0, 96px, 40%${isInset ? ', auto' : ''}, var(--atas) or var(--bawah).`);
   if (isInset) {
-    const [atas, kanan, bawah = atas, kiri = kanan] = bagian;
+    const [atas, kanan = atas, bawah = atas, kiri = kanan] = bagian;
     const persen = b => b.endsWith('%') ? parseFloat(b) : 0;
     if (persen(atas) + persen(bawah) >= 100 || persen(kiri) + persen(kanan) >= 100) throw new Error(`${sebutan} leaves no room: opposite sides add up to 100% or more.`);
   }
@@ -187,7 +254,7 @@ function jarakSah(nilai, isInset, sebutan) {
 const KUNCI_BLOK = {
   text: ['role', 'text', 'align', 'color', 'uppercase', 'letterSpacing', 'indent', 'paragraphSpacing', 'box', 'tail'], list: ['model', 'points'], chart: ['model', 'rows', 'unit'],
   table: ['style', 'header', 'rows', 'highlightColumn', 'highlightRow'], timeline: ['direction', 'style', 'points'], calendar: ['view', 'month', 'year', 'weekStart', 'date', 'marks'],
-  button: ['text', 'icon', 'style'], photo: ['height', 'circle'], icon: ['name', 'size', 'color'], line: [], space: ['height'],
+  button: ['text', 'icon', 'style'], columns: ['widths', 'columns'], photo: ['height', 'circle'], icon: ['name', 'size', 'color'], line: [], space: ['height'],
 };
 const BACA_BLOK = {
   text(b, sebutan) {
@@ -256,6 +323,15 @@ const BACA_BLOK = {
     ...(b.icon !== undefined && { icon: iconSah(b.icon, sebutan) }),
     ...(b.style !== undefined && { model: cocokkan(b.style, TOMBOL_AI, `${sebutan} style`) }),
   }),
+  columns(b, sebutan) {
+    const isiKolom = daftarSah(b.columns, [2, 3], `${sebutan} columns`).map((kolom, i) => daftarSah(kolom, [1, BATAS_AI.blok], `${sebutan} column ${i + 1}`).map((anak, n) => {
+      const nama = `${sebutan} column ${i + 1}, block ${n + 1}`;
+      if (anak?.type === 'columns') throw new Error(`${nama}: columns can’t go inside columns.`);
+      return bacaBlokAi(anak, nama);
+    }));
+    const lebar = b.widths !== undefined && daftarSah(b.widths, [isiKolom.length, isiKolom.length], `${sebutan} widths`).map(n => angkaSah(n, [10, 90], `${sebutan} widths`));
+    return { jenis: 'kolom', kolom: isiKolom, ...(lebar && { lebarKolom: lebar }) };
+  },
   photo: (b, sebutan) => ({ jenis: 'gambar', ...(b.height !== undefined && { px: angkaSah(b.height, BATAS_TINGGI_PX.gambar, `${sebutan} height`) }), ...(b.circle === true && { bulat: true }) }),
   icon: (b, sebutan) => ({
     jenis: 'icon', icon: iconSah(b.name, sebutan),
@@ -300,7 +376,9 @@ function bacaLayoutAi(jawaban) {
   if (awal < 0 || akhir < awal) throw new Error('No JSON found. Paste the answer with the { } block in it.');
   let tulisan;
   try { tulisan = JSON.parse(sumber.slice(awal, akhir + 1)); } catch (galat) { throw new Error(`The JSON is broken: ${galat.message}`); }
-  periksaKunci(tulisan, ['name', 'columns', 'background', 'areas', 'tags'], 'The layout');
+  periksaKunci(tulisan, ['name', 'columns', 'background', 'areas', 'tags', 'advice'], 'The layout');
+  // Advice is only shown, never placed on the slide, so a wrong shape is tidied instead of refusing the layout.
+  const saran = [tulisan.advice ?? []].flat().filter(s => typeof s === 'string' && s.trim()).slice(0, BATAS_AI.poin).map(s => s.slice(0, BATAS_AI.huruf));
   const tag = daftarSah(tulisan.tags ?? [], [0, BATAS_TAG.jumlah], 'tags').map(t => teksSah(t, 'a tag', BATAS_TAG.huruf));
   const tata = daftarSah(tulisan.areas, [1, BATAS_AI.area], 'areas').map((area, i) => bacaAreaAi(area, `Area ${i + 1}`));
   return {
@@ -310,5 +388,6 @@ function bacaLayoutAi(jawaban) {
     tata,
     isBergambar: tata.some(z => z.blok.some(b => b.jenis === 'gambar')),
     ...(tag.length && { tag: rapikanTag(tag) }),
+    ...(saran.length && { saran }),
   };
 }

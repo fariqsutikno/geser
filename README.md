@@ -326,6 +326,10 @@ Designs save automatically in your browser's storage (IndexedDB) on this compute
 
 **Privacy.** Nothing leaves your computer through Geser. It has no analytics and loads no outside files. The local server listens on your computer only. With a hosted copy, your browser downloads the app from that host, and your designs stay in your browser. If you use **Create with AI**, you send the copied prompt, and anything you attach, to that AI service yourself.
 
+### Tidy a slide you already wrote
+
+In **Layers**, press **Tidy with AI**. Copy the prompt into any AI chat, paste the answer back, read its advice and check the preview. Your words must come back unchanged, or the answer is refused.
+
 ## How it works
 
 ```mermaid

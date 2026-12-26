@@ -100,6 +100,9 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minma
 .geseran-nilai { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 24px; font-size: 12px; }
 
 .ketik { width: 100%; min-height: 56px; padding: 8px; border: 1px solid transparent; border-radius: var(--sudut); background: var(--isian); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--arang) !important; }
+.poin-ketik .ketik { min-height: 34px; flex: 1; min-width: 0; }
+.alat-poin { display: grid; gap: 4px; }
+.poin-ketik:not(:focus-within) > .alat-poin { display: none; }
 .ketik:hover { border-color: var(--batu); }
 .ketik:empty::before { content: attr(data-contoh); color: var(--abu); }
 [data-field] .bagian > textarea, [data-field] input:not([type=color], [type=number]) { width: 100%; }
@@ -109,7 +112,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minma
 .papan-warna .ikut { min-height: 24px; padding: 0 8px; font-size: 12px; }
 .papan-warna input { width: 28px; height: 28px; }
 .poin-ketik { display: grid; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--garis); }
-.poin-ketik input, .poin-grafik input { width: 100%; }
+.poin-ketik input:not([type=color]), .poin-grafik input { width: 100%; }
 .poin-grafik > input:nth-child(2) { flex: 0 0 64px; width: 64px; }
 .simpanan { display: grid; gap: 8px; }
 

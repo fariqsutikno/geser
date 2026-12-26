@@ -287,9 +287,9 @@ function bacaKetikan(kotak) {
   }
   return rapikanPotongan(potongan);
 }
-function isiKotakKetik(kotak, blok) {
-  kotak.replaceChildren(...(blok.teks || []).map(({ isi, ...sifat }) => h('span', { 'data-sifat': JSON.stringify(sifat), style: {
-    'font-weight': (sifat.tebal ?? isTebalBlok(blok)) ? 700 : 400, 'font-style': (sifat.miring ?? blok.miring) ? 'italic' : 'normal',
+function isiKotakKetik(kotak, sasaran) {
+  kotak.replaceChildren(...sasaran.ambil().map(({ isi, ...sifat }) => h('span', { 'data-sifat': JSON.stringify(sifat), style: {
+    'font-weight': (sifat.tebal ?? sasaran.isTebal) ? 700 : 400, 'font-style': (sifat.miring ?? sasaran.isMiring) ? 'italic' : 'normal',
     'text-decoration': cssGarisTeks(sifat), 'background-color': sifat.stabilo ? 'var(--stabilo)' : null, color: sifat.stabilo ? 'var(--stabilo-tinta)' : null, 'border-bottom': sifat.warna && !['kuat', 'redup'].includes(sifat.warna) ? `3px solid ${cssWarna(sifat.warna)}` : null,
   } }, isi)));
 }
@@ -318,21 +318,40 @@ function pasangSorotan(kotak, awal, akhir) {
   getSelection().removeAllRanges();
   getSelection().addRange(rentang);
 }
-function ubahTeks(blok, kerja) {
-  const kotak = document.querySelector(`[data-field="${blok.id}"] .ketik`);
-  const panjang = teksPolos(blok.teks || []).length;
+function ubahTeks(sasaran, kerja) {
+  const kotak = document.querySelector(`[data-kunci="${sasaran?.kunci}"]`);
+  if (!kotak) return pesan('Click into a text first.');
+  const panjang = teksPolos(sasaran.ambil()).length;
   if (!panjang) return pesan('Write some text first.');
-  const isAdaSorotan = sorotan?.id === blok.id && sorotan.akhir > sorotan.awal;
+  const isAdaSorotan = sorotan?.id === sasaran.kunci && sorotan.akhir > sorotan.awal;
   const [awal, akhir] = isAdaSorotan ? [sorotan.awal, sorotan.akhir] : [0, panjang];
   catat();
-  blok.teks = kerja(blok.teks, awal, akhir);
-  isiKotakKetik(kotak, blok);
+  sasaran.simpan(kerja(sasaran.ambil(), awal, akhir));
+  isiKotakKetik(kotak, sasaran);
   kotak.focus();
   pasangSorotan(kotak, awal, akhir);
   segarkanSlide();
 }
-const balikSifat = (blok, sifat, bawaan) => ubahTeks(blok, (potongan, awal, akhir) => ubahRentang(potongan, awal, akhir, { [sifat]: !isRentangBersifat(potongan, awal, akhir, sifat, bawaan) }));
-const warnaiSorotan = (blok, warna) => ubahTeks(blok, (potongan, awal, akhir) => ubahRentang(potongan, awal, akhir, { warna }));
+const balikSifat = (sasaran, sifat, bawaan) => ubahTeks(sasaran, (potongan, awal, akhir) => ubahRentang(potongan, awal, akhir, { [sifat]: !isRentangBersifat(potongan, awal, akhir, sifat, bawaan) }));
+const warnaiSorotan = (sasaran, warna) => ubahTeks(sasaran, (potongan, awal, akhir) => ubahRentang(potongan, awal, akhir, { warna }));
+// `ambilSasaran` is asked on each click, so one toolbar can serve several boxes.
+function barisFormat(ambilSasaran, blok, isAdaPenekanan) {
+  const tahan = { onmousedown: e => e.preventDefault() };
+  const balik = (sifat, bawaan) => () => balikSifat(ambilSasaran(), sifat, bawaan?.(ambilSasaran()));
+  return [
+    h('div', { class: 'ruas format' },
+      tombolIcon('letter-b', 'Bold', balik('tebal', x => x?.isTebal), tahan), tombolIcon('italic', 'Italic', balik('miring', x => x?.isMiring), tahan),
+      tombolIcon('underline', 'Underline', balik('garisBawah'), tahan), tombolIcon('strikethrough', 'Strikethrough', balik('coret'), tahan),
+      isAdaPenekanan && tombolIcon('highlighter', 'Emphasize: the selected words turn bold and strong, the rest goes light', () => ubahTeks(ambilSasaran(), tekankanRentang), tahan),
+      tombolIcon('paint-roller', 'Highlight behind the selected words', balik('stabilo'), tahan),
+      tombolIcon('remove-formatting', 'Clear formatting', () => ubahTeks(ambilSasaran(), (potongan, awal, akhir) => ubahRentang(potongan, awal, akhir, Object.fromEntries(SIFAT_TEKS.map(sifat => [sifat, undefined])))), tahan)),
+    h('div', { title: 'Color of the selected words. With no selection it applies to the whole box.' }, papanWarna('', warna => warnaiSorotan(ambilSasaran(), warna), latarBlok(slideAktif(), blok.id))),
+  ];
+}
+const sasaranTeks = blok => ({
+  kunci: blok.id, isTebal: isTebalBlok(blok), isMiring: blok.miring,
+  ambil: () => blok.teks || [], simpan: potongan => { blok.teks = potongan; },
+});
 
 // Tab moves through the texts of the slide. Past the last one it leaves the box as usual.
 function pindahTeks(e, blok) {
@@ -342,45 +361,69 @@ function pindahTeks(e, blok) {
   e.preventDefault();
   pilihBlok(tujuan.id);
 }
-function kotakKetik(blok) {
+function kotakKetik(blok, sasaran, label, contoh) {
   const stabilo = warnaPermukaan(brandAktif(), 'aksen-muda');
-  const kotak = h('div', { class: 'ketik', contenteditable: 'plaintext-only', role: 'textbox', 'aria-multiline': 'true', 'aria-label': namaBlok(blok), 'data-contoh': teksPolos(potonganContoh(blok)), style: { '--stabilo': stabilo['--latar'], '--stabilo-tinta': stabilo['--tinta'], ...Object.fromEntries(Object.entries(brandAktif().warna).map(([nama, hex]) => [`--w-${nama}`, hex])), ...warnaPermukaan(brandAktif(), latarBlok(slideAktif(), blok.id)) } });
-  isiKotakKetik(kotak, blok);
+  const kotak = h('div', { class: 'ketik', contenteditable: 'plaintext-only', role: 'textbox', 'aria-multiline': 'true', 'aria-label': label, 'data-kunci': sasaran.kunci, 'data-contoh': contoh, style: { '--stabilo': stabilo['--latar'], '--stabilo-tinta': stabilo['--tinta'], ...Object.fromEntries(Object.entries(brandAktif().warna).map(([nama, hex]) => [`--w-${nama}`, hex])), ...warnaPermukaan(brandAktif(), latarBlok(slideAktif(), blok.id)) } });
+  isiKotakKetik(kotak, sasaran);
   kotak.addEventListener('input', () => {
-    catat(`ketik-${blok.id}`);
-    blok.teks = bacaKetikan(kotak);
-    if (!teksPolos(blok.teks).trim()) { blok.teks = undefined; kotak.replaceChildren(); }
+    catat(`ketik-${sasaran.kunci}`);
+    const potongan = bacaKetikan(kotak), isKosong = !teksPolos(potongan).trim();
+    sasaran.simpan(isKosong ? [] : potongan);
+    if (isKosong) kotak.replaceChildren();
     segarkanSlide();
   });
   kotak.addEventListener('keydown', e => {
-    if (e.key === 'Tab') return pindahTeks(e, blok);
+    if (e.key === 'Tab' && ['teks', 'tombol'].includes(blok.jenis)) return pindahTeks(e, blok);
     if (!(e.ctrlKey || e.metaKey) || !['b', 'i', 'u'].includes(e.key.toLowerCase())) return;
     e.preventDefault();
-    ({ b: () => balikSifat(blok, 'tebal', isTebalBlok(blok)), i: () => balikSifat(blok, 'miring', blok.miring), u: () => balikSifat(blok, 'garisBawah', false) })[e.key.toLowerCase()]();
+    ({ b: () => balikSifat(sasaran, 'tebal', sasaran.isTebal), i: () => balikSifat(sasaran, 'miring', sasaran.isMiring), u: () => balikSifat(sasaran, 'garisBawah', false) })[e.key.toLowerCase()]();
   });
   return kotak;
 }
 document.addEventListener('selectionchange', () => {
   const kotak = document.activeElement?.closest?.('.ketik');
   const terbaca = kotak && bacaSorotan(kotak);
-  if (terbaca) sorotan = { id: kotak.closest('[data-field]').dataset.field, ...terbaca };
+  if (terbaca) sorotan = { id: kotak.dataset.kunci, ...terbaca };
 });
+const RUAS_TEGAK_PENANDA = { awal: 'Top', tengah: 'Middle', akhir: 'Bottom' };
+// Where each row's number or icon sits against its text. Moving the whole list is the Position grid's job.
+function fieldTegakPenanda(blok) {
+  return !['tabel', 'waktu'].includes(blok.model) && berjudul('Number or icon beside the text',
+    ruas('Marker position', RUAS_TEGAK_PENANDA, blok.tegakNomor, t => ubah(() => setelGaya(blok, { tegakNomor: t }))));
+}
+
+// Says why a size change does nothing, and offers the way out.
+function catatanAutoFit(blok) {
+  const skala = parseFloat(document.querySelector(`#panggung [data-blok="${blok.id}"]`)?.closest('.isi-zona')?.style.getPropertyValue('--skala'));
+  return skala < 1 && h('div', { class: 'tumpuk' },
+    petunjuk(`Shown at ${Math.round(skala * 100)}% of this size, because the area is full.`),
+    tombol('Keep my size (Auto-fit off)', () => ubah(() => { slideAktif().gaya.pasOtomatis = false; })));
+}
 function fieldDaftar(blok) {
   const contoh = blok.contoh || [];
   const butir = blok.butir || contoh.map(p => ({ judul: '', isi: '', icon: p.icon }));
   const ubahPoin = (poin, bagian) => { catat(`poin-${blok.id}`); Object.assign(poin, bagian); blok.butir = butir; segarkanSlide(); };
+  const sasaranPoin = (poin, i, sifat) => ({
+    kunci: `${blok.id}-${i}-${sifat}`, isTebal: sifat === 'judul', isMiring: false,
+    ambil: () => potonganPoin(poin, sifat),
+    simpan: potongan => { ubahPoin(poin, { [sifat]: teksPolos(potongan), kaya: { ...poin.kaya, [sifat]: potongan } }); },
+  });
+  const sasaran = new Map(butir.flatMap((poin, i) => ['judul', 'isi'].map(sifat => sasaranPoin(poin, i, sifat))).map(x => [x.kunci, x]));
+  const kotakPoin = (i, sifat, label) => kotakKetik(blok, sasaran.get(`${blok.id}-${i}-${sifat}`), `${label}, point ${i + 1}`, contoh[i]?.[sifat] || label);
   const ketik = (nilai, contohIsi, label, setel) => h('input', { value: nilai, placeholder: contohIsi || label, 'aria-label': label, oninput: e => setel(e.target.value) });
   const setelSel = (poin, i, sel) => { const semuaSel = selTabel(poin); semuaSel[i] = sel.replaceAll('|', '/'); ubahPoin(poin, { isi: semuaSel.some(Boolean) ? semuaSel.join(' | ') : '' }); };
   return [
     pilihanTurun('Model', { angka: 'Big numbers', nomor: 'Small numbers', garis: 'Ruled', putus: 'Dashed rules', icon: 'Icons', ceklis: 'Checklist', waktu: 'Timeline', tabel: 'Table' }, blok.model, model => ubah(() => { blok.model = model; })),
+    fieldTegakPenanda(blok),
     butir.map((poin, i) => h('div', { class: 'poin-ketik' },
       h('div', { class: 'baris' },
         blok.model === 'icon' && tombolIcon(poin.icon || 'circle', 'Change icon', () => pilihIcon(nama => ubah(() => { poin.icon = nama; blok.butir = butir; }))),
-        ketik(poin.judul, contoh[i]?.judul, 'Point title', judul => ubahPoin(poin, { judul })),
+        blok.model === 'tabel' ? ketik(poin.judul, contoh[i]?.judul, 'Point title', judul => ubahPoin(poin, { judul })) : kotakPoin(i, 'judul', 'Point title'),
         tombolIcon('x', 'Delete point', () => ubah(() => { butir.splice(i, 1); blok.butir = butir; blok.contoh = contoh.filter((_, n) => n !== i); }), { disabled: butir.length === 1 })),
       blok.model === 'tabel'
         ? h('div', { class: 'baris' }, [0, 1].map(n => ketik(selTabel(poin)[n], selTabel(contoh[i] || {})[n], `Column ${n + 1}`, sel => setelSel(poin, n, sel))))
-        : ketik(poin.isi, contoh[i]?.isi, 'Details (optional)', isi => ubahPoin(poin, { isi })))),
+        : kotakPoin(i, 'isi', 'Details (optional)'),
+      blok.model !== 'tabel' && h('div', { class: 'alat-poin' }, barisFormat(() => sasaran.get(sorotan?.id?.startsWith(`${blok.id}-${i}-`) ? sorotan.id : `${blok.id}-${i}-isi`), blok, false)))),
     tombol([gambarIcon('plus'), 'Add point'], () => ubah(() => { butir.push({ judul: '', isi: '' }); blok.butir = butir; blok.contoh = [...contoh, { judul: 'New point', isi: '' }]; }), { class: 'berikon' }),
   ];
 }
@@ -412,18 +455,11 @@ function cuplikan(blok) {
 // The controls for what the element says or shows. Styling lives in the sections below it.
 function fieldBlok(blok) {
   const isTeks = blok.jenis === 'teks';
-  const tahan = { onmousedown: e => e.preventDefault() };
   if (blok.hiasan || ['garis', 'ruang', 'logo'].includes(blok.jenis)) return [];
   return [
     (isTeks || blok.jenis === 'tombol') && [
-      kotakKetik(blok),
-      h('div', { class: 'ruas format' },
-        tombolIcon('letter-b', 'Bold', () => balikSifat(blok, 'tebal', isTebalBlok(blok)), tahan), tombolIcon('italic', 'Italic', () => balikSifat(blok, 'miring', blok.miring), tahan),
-        tombolIcon('underline', 'Underline', () => balikSifat(blok, 'garisBawah', false), tahan), tombolIcon('strikethrough', 'Strikethrough', () => balikSifat(blok, 'coret', false), tahan),
-        isTeks && tombolIcon('highlighter', 'Emphasize: the selected words turn bold and strong, the rest goes light', () => ubahTeks(blok, tekankanRentang), tahan),
-        tombolIcon('paint-roller', 'Highlight behind the selected words', () => balikSifat(blok, 'stabilo', false), tahan),
-        tombolIcon('remove-formatting', 'Clear formatting', () => ubahTeks(blok, (potongan, awal, akhir) => ubahRentang(potongan, awal, akhir, Object.fromEntries(SIFAT_TEKS.map(sifat => [sifat, undefined])))), tahan)),
-      h('div', { title: 'Color of the selected words. With no selection it applies to the whole box.' }, papanWarna('', warna => warnaiSorotan(blok, warna), latarBlok(slideAktif(), blok.id))),
+      kotakKetik(blok, sasaranTeks(blok), namaBlok(blok), teksPolos(potonganContoh(blok))),
+      barisFormat(() => sasaranTeks(blok), blok, isTeks),
     ],
     blok.jenis === 'gambar' && h('div', { class: 'dua-kolom' }, tombol(blok.gambar ? 'Replace photo' : 'Add photo', () => masukkanFoto(blok.id)), blok.gambar && tombol('Remove', () => ubah(() => { delete blok.gambar; }))),
     blok.jenis === 'icon' && tombol([gambarIcon(blok.icon), 'Change icon'], () => pilihIcon(nama => ubah(() => { blok.icon = nama; blok.pilihanSendiri = true; })), { class: 'berikon' }),
@@ -544,7 +580,7 @@ function panelElemen(blok) {
   const kunci = nama => `${nama}-${blok.id}`;
   const terukur = ukurBlok(blok.id);
   const bidang = (tanda, nama, angka, atribut, sifat) => bidangGeser(tanda, nama, angka, atribut, kunci(nama), sifat);
-  const semuaSifat = blok.jenis === 'kolom' ? ['lebarKolom'] : [];
+  const semuaSifat = { kolom: ['lebarKolom'], daftar: ['tegakNomor'] }[blok.jenis] || [];
   // A section knows which properties it owns, so its reset and "Reset all styling" agree.
   const resetSifat = (judul, daftarSifat) => {
     semuaSifat.push(...daftarSifat);
@@ -555,7 +591,7 @@ function panelElemen(blok) {
 
   // Position
   const posisi = fieldPosisi(blok);
-  const perataan = !['garis', 'ruang', 'kolom', 'grafik', 'linimasa', 'kalender'].includes(blok.jenis) && ruas('Alignment', RUAS_RATA, rata, r => { const asal = cerminRata(r, slide.balik); setel({ rataSendiri: blok.rataSendiri === asal ? null : asal }); }, { asal: 'the slide', isWarisan: !blok.rataSendiri });
+  const perataan = !['garis', 'ruang', 'kolom', 'grafik', 'linimasa', 'kalender', 'daftar'].includes(blok.jenis) && ruas('Alignment', RUAS_RATA, rata, r => { const asal = cerminRata(r, slide.balik); setel({ rataSendiri: blok.rataSendiri === asal ? null : asal }); }, { asal: 'the slide', isWarisan: !blok.rataSendiri });
   const sifatPosisi = ['rataSendiri', 'posisi', 'putar'];
   semuaSifat.push(...sifatPosisi);
   const bagianPosisi = bagian('Position', tombolReset('Reset position', () => isGayaBeda(blok, sifatPosisi) || posisi.isBeda(), () => ubah(() => { posisi.reset(); resetGaya(blok, sifatPosisi); })),
@@ -602,6 +638,7 @@ function panelElemen(blok) {
         tombolIcon('letter-b', tebal ? 'Bold. Click for regular' : 'Make bold', () => setel({ tebal: !tebal }), { 'aria-pressed': String(tebal) }),
         tombolIcon('italic', 'Italic', () => setel({ miring: !blok.miring }), { 'aria-pressed': String(Boolean(blok.miring)) }),
         tombolIcon('case-upper', 'Uppercase', () => setel({ kapital: !blok.kapital }), { 'aria-pressed': String(Boolean(blok.kapital)) }))),
+    catatanAutoFit(blok),
     isTeks && tombol([gambarIcon(isOpsiAda ? 'chevron-down' : 'chevron-right'), 'More'], () => { if (!opsiParagraf.delete(blok.id)) opsiParagraf.add(blok.id); segarkan(); }, { class: 'lipatan', 'aria-expanded': String(Boolean(isOpsiAda)), disabled: Boolean(blok.indentasi || blok.jarakParagraf) }),
     isTeks && isOpsiAda && h('div', { class: 'dua-kolom' },
       tombol([gambarIcon('list-indent-increase'), 'Indent'], () => setel({ indentasi: !blok.indentasi }), { class: 'berikon', 'aria-pressed': String(Boolean(blok.indentasi)), title: 'Indent the first line' }),

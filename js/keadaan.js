@@ -96,7 +96,7 @@ const redo = () => mundurMaju(ulangan, riwayat);
 
 // Style resets go back to what the layout gave. The first user change to a property remembers it in `asli`.
 // Layouts never set these, so older designs without `asli` can simply clear them.
-const SIFAT_PENGGUNA = ['rataSendiri', 'tegakSendiri', 'fontSendiri', 'ukuran', 'baris', 'jarakBawah', 'posisi', 'isEfekSendiri', 'tegakKolom', 'rataKolom', 'tinggiMin', 'tegakIsi', 'tepi', 'isianKotak', 'jarakHuruf', 'lebarKolom'];
+const SIFAT_PENGGUNA = ['rataSendiri', 'tegakSendiri', 'fontSendiri', 'ukuran', 'baris', 'jarakBawah', 'posisi', 'isEfekSendiri', 'tegakKolom', 'rataKolom', 'tinggiMin', 'tegakIsi', 'tepi', 'isianKotak', 'jarakHuruf', 'lebarKolom', 'tegakNomor'];
 const NILAI_BAWAAN = { ukuran: 0, baris: 0, jarakBawah: 0, posisi: 0, putar: 0, jarakParagraf: 0, indentasi: false, cermin: false, miring: false, kapital: false, bulat: false, fokusX: 50, fokusY: 50, isEfekSendiri: false };
 const KOLOM_BAWAAN = { tegakKolom: 'awal', rataKolom: null };
 function asliDari(bentuk) {
@@ -193,6 +193,27 @@ function terapkanLayout(slide, tata) {
   // A flip belongs to the layout it was made on, a new layout starts unflipped.
   const { balik, ...tanpaBalik } = slide;
   return { ...tanpaBalik, layout: tata.id, latarLayout: tata.latar, logoLayout: tata.logo || null, zona, simpanan: sisa };
+}
+// Only text and lists understand ** and ==, everywhere else they would show as typed.
+const tanpaMarkah = nilai => typeof nilai === 'string' ? nilai.replace(/\*\*|==/g, '')
+  : Array.isArray(nilai) ? nilai.map(tanpaMarkah)
+  : Object.fromEntries(Object.entries(nilai).map(([kunci, isi]) => [kunci, tanpaMarkah(isi)]));
+
+// The AI's layout with its text as the slide's own content. Photos move over, kept-aside items stay.
+function susunSlideRapi(slide, tata) {
+  const lama = semuaBlok(slide);
+  const foto = lama.filter(b => b.jenis === 'gambar' && b.gambar);
+  const baru = terapkanLayout({ ...slide, zona: [], simpanan: foto }, { ...tata, id: idBaru() });
+  for (const b of semuaBlok(baru)) {
+    if (b.jenis === 'teks' || b.jenis === 'tombol') {
+      // Untouched text keeps the colors and weights the user gave it.
+      const asal = !/\*\*|==/.test(b.contoh) && lama.find(a => a.teks && teksPolos(a.teks) === b.contoh);
+      b.teks = asal ? salin(asal.teks) : dariMarkah(b.contoh);
+    } else if (b.jenis === 'daftar') b.butir = salin(b.contoh);
+    else if (['grafik', 'tabel', 'linimasa'].includes(b.jenis)) b.butir = tanpaMarkah(b.contoh);
+  }
+  // The new layout decides where things sit, an earlier slide-wide position would override it.
+  return { ...baru, gaya: { ...baru.gaya, tegak: null, rata: null }, simpanan: [...baru.simpanan, ...slide.simpanan] };
 }
 const jarakHierarki = (a, b) => a.jenis === 'teks' ? Math.abs(Object.keys(PERAN).indexOf(a.peran) - Object.keys(PERAN).indexOf(b.peran)) : 0;
 

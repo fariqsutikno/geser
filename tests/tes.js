@@ -9,7 +9,7 @@ const kode = DIPAKAI.map(nama => readFileSync(join(AKAR, 'js', nama), 'utf8')).j
   + readFileSync(join(AKAR, 'js', 'keadaan.js'), 'utf8').replaceAll("'use strict';", '');
 const geser = new Function('segarkan', 'jadwalkanSimpan', 'pesan', 'pasangFont', `${kode}
   return { LATAR_PUCAT, hexLatar, warnaPermukaan, kontras, susunPromptLayout, susunPromptGaya, bacaLayoutAi, ambilDesignMd, CONTOH_LAYOUT_AI, CONTOH_GAYA_AI, tinggiEfektif, rataDipakai, tulisDesignMd, bacaDesignMd, BRAND_AWAL, LOGO_LAYOUT, penandaSlide, ikutMargin, marginDipakai, pxPeran, pxTeks, judulDariPeran, angkaPoin, nomorSorot, LAYOUT, PERAN, ICON_LUCIDE, KELOMPOK, dariMarkah, ubahRentang, isRentangBersifat, tekankanRentang, teksPolos, terapkanLayout, slideBaru, semuaBlok, semuaDaftar, periksaFile, bungkusDesain,
-    bagiLebarKolom, setelGaya, isGayaBeda, resetGaya, isKolomBeda, resetKolom, ubah, undo, redo, tambahBlok, pindahBlok, simpanJadiLayout, pilihLayout, pakaiCoba, gabungBungkus, balikSlide, cerminJarak, cerminKotak, cerminPosisi, cerminRata, cerminTegak, kisiBulan, hariSepekan, tagLayout, isCariCocok, rapikanTag, CONTOH_BLOK_AI, isElemenSah, dariMarkah, latarDipakai, penandaTeks, hapusArea, gandaArea, pindahArea, UKURAN, LAYOUT_KOSONG, TIDAK_MUAT, cocokUkuran, isSlideSiap, keluargaKhusus, karoselBaru, setupUntukBaru, isPenandaAktif, pasangPenanda, lepasPenanda, cerminSudut, jarakHurufDipakai, keadaan: () => ({ karosel, pustaka, aktif, coba, riwayat }) };`)(() => {}, () => {}, () => {}, () => {});
+    susunPromptRapi, cekKataSama, susunSlideRapi, bagiLebarKolom, setelGaya, isGayaBeda, resetGaya, isKolomBeda, resetKolom, ubah, undo, redo, tambahBlok, pindahBlok, simpanJadiLayout, pilihLayout, pakaiCoba, gabungBungkus, balikSlide, cerminJarak, cerminKotak, cerminPosisi, cerminRata, cerminTegak, kisiBulan, hariSepekan, tagLayout, isCariCocok, rapikanTag, CONTOH_BLOK_AI, isElemenSah, dariMarkah, latarDipakai, penandaTeks, hapusArea, gandaArea, pindahArea, UKURAN, LAYOUT_KOSONG, TIDAK_MUAT, cocokUkuran, isSlideSiap, keluargaKhusus, karoselBaru, setupUntukBaru, isPenandaAktif, pasangPenanda, lepasPenanda, cerminSudut, jarakHurufDipakai, keadaan: () => ({ karosel, pustaka, aktif, coba, riwayat }) };`)(() => {}, () => {}, () => {}, () => {});
 const layout = id => geser.LAYOUT.find(l => l.id === id);
 
 // Rich text
@@ -302,6 +302,27 @@ jahat((k, s) => { s.balik = { datar: 'ya' }; });
 jahat((k, s) => { s.seri = { teks: 'x'.repeat(999) }; });
 jahat(k => { k.setup.akun = { teks: 'a', posisi: 'tengah' }; });
 jahat(k => { k.setup.seri = { gaya: 'x' }; });
+
+// Tidy with AI keeps the user's words
+const slideTulis = geser.terapkanLayout(geser.slideBaru(), layout('isi-title-and-body'));
+const [judulTulis, isiTulis] = geser.semuaBlok(slideTulis).filter(b => b.jenis === 'teks');
+judulTulis.teks = [{ isi: 'Upload less' }];
+isiTulis.teks = [{ isi: 'Turn it into Markdown first.' }];
+assert(geser.susunPromptRapi('', slideTulis).includes('Turn it into Markdown first.'));
+const jawabRapi = isi => geser.bacaLayoutAi(JSON.stringify({ name: 'Tidy', advice: ['Solution first.'], areas: [{ inset: 'var(--atas) 96px var(--bawah) 96px', blocks: [{ type: 'text', role: 'title', text: 'Upload less' }, { type: 'text', role: 'body', text: isi }] }] }));
+const tataRapi = jawabRapi('**Turn** it into Markdown first.');
+geser.cekKataSama(slideTulis, tataRapi);
+assert.throws(() => geser.cekKataSama(slideTulis, jawabRapi('Turn it into Markdown.')), /changed your text. Missing: Markdown first./);
+const slideRapi = geser.susunSlideRapi(slideTulis, tataRapi);
+assert.deepEqual(geser.semuaBlok(slideRapi).map(b => geser.teksPolos(b.teks)), ['Upload less', 'Turn it into Markdown first.']);
+assert(slideRapi.layout && !slideRapi.simpanan.length);
+assert.equal(geser.susunSlideRapi({ ...slideTulis, gaya: { ...slideTulis.gaya, tegak: 'awal' } }, tataRapi).gaya.tegak, null);
+
+const kolomAi = geser.bacaLayoutAi(JSON.stringify({ name: 'Cols', areas: [{ inset: '0', blocks: [{ type: 'columns', widths: [60, 40], columns: [[{ type: 'text', role: 'body', text: 'Upload less' }], [{ type: 'text', role: 'body', text: 'Turn it into Markdown first.' }]] }] }] }));
+geser.cekKataSama(slideTulis, kolomAi);
+assert.deepEqual(geser.susunSlideRapi(slideTulis, kolomAi).zona[0].blok[0].lebarKolom, [60, 40]);
+
+assert.deepEqual(geser.bacaLayoutAi(JSON.stringify({ name: 'x', advice: 'One paragraph.', areas: [{ inset: '0' }] })).saran, ['One paragraph.']);
 
 // New AI fields, and the block examples in the prompt
 const jawabanBaru = geser.bacaLayoutAi(JSON.stringify({ name: 'All new', areas: [{ inset: 'var(--atas) 96px var(--bawah) 96px', blocks: geser.CONTOH_BLOK_AI }], tags: ['Giveaway'] }));
