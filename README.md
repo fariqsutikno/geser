@@ -6,6 +6,8 @@
 
 **Make Instagram carousels, stories and presentation slides on your own computer, then export them as PNG.**
 
+Supports Arabic text, with automatic right to left.
+
 No account, no upload, no packages to install. *Geser* is Indonesian for "swipe".
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-0A8F63)](LICENSE)
@@ -31,15 +33,7 @@ Geser dipakai untuk membuat carousel, story, dan slide di komputer sendiri. Tamp
 4. Pilih layout di **Layouts**, klik teksnya, lalu ganti dengan tulisanmu.
 5. **+ Add slide** untuk menambah slide, **Preview** untuk melihat, **Export** untuk jadi gambar PNG.
 
-### Teks Arab dan RTL
-
-- **Layout siap pakai:** di **Layouts**, cari kategori **Arabic & dalil**: kutipan, dalil dan terjemah, syarh kalimat, mufradat, full Arab, dan faidah dalil.
-- **Ketik saja:** teks yang diawali huruf Arab otomatis kanan-ke-kiri. Kalimat Indonesia berisi kutipan Arab tetap kiri-ke-kanan.
-- **Carousel full Arab:** **Setup > Reading direction > Right to left**. Nomor slide, logo, daftar, dan tabel ikut pindah sisi. Berlaku untuk semua slide.
-- **Font Arab:** bawaannya Amiri. Ganti di menu brand > **Edit** > **Arabic title** dan **Arabic body**.
-- **Ukuran:** ikut skala yang sama dengan teks Latin.
-
-Periksa ayat, hadits, dan penjelasannya sebelum dibagikan, termasuk yang ada di contoh layout.
+**Mendukung teks Arab:** arah kanan-ke-kiri otomatis, dengan font Arab sendiri. [Detail di bawah](#arabic-text-and-right-to-left).
 
 ### Menyimpan: seperti Word, bukan seperti Google Docs atau Canva
 
@@ -134,6 +128,8 @@ Geser memang menyimpan draf sementara di browser, tetapi draf itu hilang kalau d
 - **Setup > Reading direction** mirrors the slide number, logo, lists and tables for a whole carousel.
 - A brand has its own **Arabic title** and **Arabic body** fonts. [Amiri](https://github.com/aliftype/amiri) is built in.
 - DESIGN.md styles do not carry the Arabic font choice yet. `.geser` files do.
+- Text sizes follow the same scale as Latin text.
+- Check any Quran, hadith or explanation before you share it, including the sample text in these layouts.
 
 ## Quick start
 
