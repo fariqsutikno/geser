@@ -25,15 +25,25 @@ No account, no upload, no packages to install. *Geser* is Indonesian for "swipe"
 
 Geser dipakai untuk membuat carousel, story, dan slide di komputer sendiri. Tampilannya berbahasa Inggris.
 
-**Versi web (tanpa Python):** kalau Geser sudah di-host, misalnya di GitHub Pages, cukup buka alamatnya di Chrome atau Brave, lalu klik **Install** di address bar kalau mau jadi seperti aplikasi. [Cara host](#install-it-and-use-it-offline). Langkah 1 dan 2 di bawah dilewati.
+### Cara 1: buka di web (paling gampang)
 
-**Versi lokal, yang dibutuhkan:** Python 3 dan browser Chrome, Chromium, atau Brave. Sudah dites di Linux; di Windows dan macOS belum.
+1. Buka **[fariqsutikno.github.io/geser](https://fariqsutikno.github.io/geser/)** di Chrome atau Brave. Tidak perlu download atau install Python.
+2. Mau seperti aplikasi? Klik ikon **Install** di address bar.
 
-1. Di halaman ini klik **Code > Download ZIP**, lalu ekstrak.
+Setelah pernah dibuka sekali, Geser bisa dipakai tanpa internet.
+
+### Cara 2: jalankan di komputer sendiri
+
+Butuh Python 3 dan browser Chrome, Chromium, atau Brave. Sudah dites di Linux; di Windows dan macOS belum.
+
+1. Di halaman GitHub ini klik **Code > Download ZIP**, lalu ekstrak.
 2. Buka terminal di folder hasil ekstrak, jalankan `python3 run.py` (Windows: `py run.py`).
-3. Klik **Setup** untuk memilih ukuran dan brand (warna, font).
-4. Pilih layout di **Layouts**, klik teksnya, lalu ganti dengan tulisanmu.
-5. **+ Add slide** untuk menambah slide, **Preview** untuk melihat, **Export** untuk jadi gambar PNG.
+
+### Membuat desain
+
+1. Klik **Setup** untuk memilih ukuran dan brand (warna, font).
+2. Pilih layout di **Layouts**, klik teksnya, lalu ganti dengan tulisanmu.
+3. **+ Add slide** untuk menambah slide, **Preview** untuk melihat, **Export** untuk jadi gambar PNG.
 
 **Mendukung teks Arab:** arah kanan-ke-kiri otomatis, dengan font Arab sendiri. [Detail di bawah](#arabic-text-and-right-to-left).
 
@@ -135,6 +145,8 @@ Geser memang menyimpan draf sementara di browser, tetapi draf itu hilang kalau d
 
 ## Quick start
 
+**In the browser:** open [fariqsutikno.github.io/geser](https://fariqsutikno.github.io/geser/). To run it on your own computer instead, read on.
+
 **You need** Python 3 and a recent Chromium-based browser (Chrome, Chromium, Brave and similar).
 
 ```bash
@@ -194,15 +206,11 @@ Categories=Graphics;
 
 ## Install it and use it offline
 
-Geser is a set of static files, so any HTTPS static host can serve it, and visitors need no Python. With GitHub Pages:
+Open [fariqsutikno.github.io/geser](https://fariqsutikno.github.io/geser/) in Chrome or a similar browser, then choose **Install** in the address bar to get Geser in its own window.
 
-1. In your repository, open **Settings > Pages**.
-2. Choose **Deploy from a branch**, then `main` and `/ (root)`, and save.
-3. After a few minutes, open `https://<username>.github.io/<repository>/`.
+After one visit it opens without internet, and it loads the newest version whenever you are online.
 
-In Chrome or a similar browser, choose **Install** in the address bar to get Geser in its own window.
-
-After the first visit it should open without internet, and it loads the newest version whenever you are online. Offline opening has not been tested yet.
+To host your own copy with GitHub Pages: open **Settings > Pages** in your repository, choose **Deploy from a branch**, then `main` and `/ (root)`. Any other HTTPS static host works too.
 
 ## Make your first carousel
 
