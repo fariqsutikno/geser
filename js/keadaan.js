@@ -4,7 +4,7 @@ const BATAS_RIWAYAT = 100;
 const JEDA_KETIK_MS = 1200;
 // Shown in the menu. Raise it when a release goes out.
 const VERSI_APLIKASI = '1.0';
-const GAYA_AWAL = { latar: null, jarak: 'pas', rata: null, tegak: null, spasi: 'pas', gradasi: null, jarakHuruf: null };
+const GAYA_AWAL = { latar: null, jarak: 'pas', rata: null, tegak: null, spasi: 'pas', gradasi: null, jarakHuruf: null, pasOtomatis: true };
 // Fills the gaps of saved designs, so it must not change. New designs add SETUP_BARU on top.
 const SETUP_AWAL = { brand: 'awal', ukuran: '4:5', logo: 'polos', ukuranLogo: 0, posisiLogo: 'bawah-kiri', logoDi: 'ujung', nomor: 'lengkap', posisiNomor: 'atas-kiri' };
 const SETUP_BARU = { logo: 'tanpa', nomor: 'tanpa' };
@@ -96,7 +96,7 @@ const redo = () => mundurMaju(ulangan, riwayat);
 
 // Style resets go back to what the layout gave. The first user change to a property remembers it in `asli`.
 // Layouts never set these, so older designs without `asli` can simply clear them.
-const SIFAT_PENGGUNA = ['rataSendiri', 'tegakSendiri', 'fontSendiri', 'ukuran', 'baris', 'jarakBawah', 'posisi', 'isEfekSendiri', 'tegakKolom', 'rataKolom', 'tinggiMin', 'tegakIsi', 'tepi', 'isianKotak', 'jarakHuruf'];
+const SIFAT_PENGGUNA = ['rataSendiri', 'tegakSendiri', 'fontSendiri', 'ukuran', 'baris', 'jarakBawah', 'posisi', 'isEfekSendiri', 'tegakKolom', 'rataKolom', 'tinggiMin', 'tegakIsi', 'tepi', 'isianKotak', 'jarakHuruf', 'lebarKolom'];
 const NILAI_BAWAAN = { ukuran: 0, baris: 0, jarakBawah: 0, posisi: 0, putar: 0, jarakParagraf: 0, indentasi: false, cermin: false, miring: false, kapital: false, bulat: false, fokusX: 50, fokusY: 50, isEfekSendiri: false };
 const KOLOM_BAWAAN = { tegakKolom: 'awal', rataKolom: null };
 function asliDari(bentuk) {
@@ -122,6 +122,15 @@ function resetGaya(bentuk, daftarSifat) {
     delete bentuk.asli[sifat];
   }
 }
+// Column widths are percentages. The other columns share what is left in the proportion they had.
+const LEBAR_KOLOM_MIN_PERSEN = 10;
+const lebarKolomDipakai = blok => blok.lebarKolom || blok.kolom.map(() => 100 / blok.kolom.length);
+function bagiLebarKolom(lebar, i, persen) {
+  const baru = Math.min(100 - LEBAR_KOLOM_MIN_PERSEN * (lebar.length - 1), Math.max(LEBAR_KOLOM_MIN_PERSEN, persen));
+  const sisaLama = lebar.reduce((jumlah, n, k) => k === i ? jumlah : jumlah + n, 0);
+  return lebar.map((n, k) => k === i ? baru : n / sisaLama * (100 - baru));
+}
+
 // Each column of a Columns element resets on its own.
 const nilaiKolom = (daftar, i, sifat) => daftar?.[i] || KOLOM_BAWAAN[sifat];
 function isKolomBeda(induk, i) {
@@ -269,6 +278,7 @@ const hapusBlok = id => ubah(() => { const l = letak(slideAktif(), id); l.blok.s
 const gandaBlok = id => ubah(() => { const l = letak(slideAktif(), id); const kembar = beriId(l.isi); l.blok.splice(l.posisi + 1, 0, kembar); terpilih = kembar.id; });
 function setelJumlahKolom(blok, jumlah) {
   ubah(() => {
+    if (jumlah !== blok.kolom.length) delete blok.lebarKolom;
     while (blok.kolom.length < jumlah) blok.kolom.push([]);
     while (blok.kolom.length > jumlah) { const lepas = blok.kolom.pop(); blok.kolom.at(-1).push(...lepas); }
   });

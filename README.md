@@ -239,6 +239,7 @@ Click a tag under the search box, or type it: `dense`, `infographic`, `editorial
 Tips:
 
 - Select words to make them bold, highlight them or color them.
+- Content that does not fit its area is shrunk. Turn **Auto-fit** off on a slide to keep sizes as they are.
 - A warning appears when text no longer fits. Shorten it or try another layout.
 - One title bigger than everything else reads better than five things of equal size.
 

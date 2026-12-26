@@ -9,7 +9,7 @@ const kode = DIPAKAI.map(nama => readFileSync(join(AKAR, 'js', nama), 'utf8')).j
   + readFileSync(join(AKAR, 'js', 'keadaan.js'), 'utf8').replaceAll("'use strict';", '');
 const geser = new Function('segarkan', 'jadwalkanSimpan', 'pesan', 'pasangFont', `${kode}
   return { LATAR_PUCAT, hexLatar, warnaPermukaan, kontras, susunPromptLayout, susunPromptGaya, bacaLayoutAi, ambilDesignMd, CONTOH_LAYOUT_AI, CONTOH_GAYA_AI, tinggiEfektif, rataDipakai, tulisDesignMd, bacaDesignMd, BRAND_AWAL, LOGO_LAYOUT, penandaSlide, ikutMargin, marginDipakai, pxPeran, pxTeks, judulDariPeran, angkaPoin, nomorSorot, LAYOUT, PERAN, ICON_LUCIDE, KELOMPOK, dariMarkah, ubahRentang, isRentangBersifat, tekankanRentang, teksPolos, terapkanLayout, slideBaru, semuaBlok, semuaDaftar, periksaFile, bungkusDesain,
-    setelGaya, isGayaBeda, resetGaya, isKolomBeda, resetKolom, ubah, undo, redo, tambahBlok, pindahBlok, simpanJadiLayout, pilihLayout, pakaiCoba, gabungBungkus, balikSlide, cerminJarak, cerminKotak, cerminPosisi, cerminRata, cerminTegak, kisiBulan, hariSepekan, tagLayout, isCariCocok, rapikanTag, CONTOH_BLOK_AI, isElemenSah, dariMarkah, latarDipakai, penandaTeks, hapusArea, gandaArea, pindahArea, UKURAN, LAYOUT_KOSONG, TIDAK_MUAT, cocokUkuran, isSlideSiap, keluargaKhusus, karoselBaru, setupUntukBaru, isPenandaAktif, pasangPenanda, lepasPenanda, cerminSudut, jarakHurufDipakai, keadaan: () => ({ karosel, pustaka, aktif, coba, riwayat }) };`)(() => {}, () => {}, () => {}, () => {});
+    bagiLebarKolom, setelGaya, isGayaBeda, resetGaya, isKolomBeda, resetKolom, ubah, undo, redo, tambahBlok, pindahBlok, simpanJadiLayout, pilihLayout, pakaiCoba, gabungBungkus, balikSlide, cerminJarak, cerminKotak, cerminPosisi, cerminRata, cerminTegak, kisiBulan, hariSepekan, tagLayout, isCariCocok, rapikanTag, CONTOH_BLOK_AI, isElemenSah, dariMarkah, latarDipakai, penandaTeks, hapusArea, gandaArea, pindahArea, UKURAN, LAYOUT_KOSONG, TIDAK_MUAT, cocokUkuran, isSlideSiap, keluargaKhusus, karoselBaru, setupUntukBaru, isPenandaAktif, pasangPenanda, lepasPenanda, cerminSudut, jarakHurufDipakai, keadaan: () => ({ karosel, pustaka, aktif, coba, riwayat }) };`)(() => {}, () => {}, () => {}, () => {});
 const layout = id => geser.LAYOUT.find(l => l.id === id);
 
 // Rich text
@@ -26,6 +26,11 @@ assert.equal(geser.rataDipakai({ rata: 'tengah' }, 'kanan', { rata: 'penuh' }), 
 assert.equal(geser.rataDipakai({ rata: 'tengah' }, undefined, { rata: 'penuh' }), 'penuh');
 assert.equal(geser.rataDipakai({ rata: 'tengah' }, null, { rata: null }), 'tengah');
 assert.equal(geser.rataDipakai({}, null, {}), 'kiri');
+
+// Column widths
+assert.deepEqual(geser.bagiLebarKolom([50, 50], 0, 30), [30, 70]);
+assert.deepEqual(geser.bagiLebarKolom([50, 25, 25], 0, 40), [40, 30, 30]);
+assert.deepEqual(geser.bagiLebarKolom([50, 50], 0, 99), [90, 10]);
 
 // Margins
 const setupUji = { ukuran: '4:5', logo: 'nama', posisiLogo: 'bawah-kiri', nomor: 'lengkap', posisiNomor: 'atas-kiri' };

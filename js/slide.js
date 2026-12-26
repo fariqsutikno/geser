@@ -299,7 +299,8 @@ const GAMBAR_JENIS = {
   garis(elemen, blok) { gayai(elemen, { 'background-color': cssWarna(blok.warna || 'kuat'), opacity: blok.warna ? 1 : 0.35 }); },
   ruang(elemen, blok, { naikan }) { gayai(elemen, { height: `${(blok.px || TINGGI_RUANG_PX) * naikan}px` }); },
   kolom(elemen, blok, konteks) {
-    gayai(elemen, { 'grid-template-columns': `repeat(${blok.kolom.length}, minmax(0, 1fr))` });
+    const lebar = blok.lebarKolom || blok.kolom.map(() => 1);
+    gayai(elemen, { 'grid-template-columns': (konteks.balik?.datar ? [...lebar].reverse() : lebar).map(n => `minmax(0, ${n}fr)`).join(' ') });
     const isiKolom = blok.kolom.map((anak, i) => h('div', { class: 'isi-kolom', 'data-daftar': `${blok.id}.${i}`, style: { 'justify-content': TEGAK[cerminTegak(blok.tegakKolom?.[i] || 'awal', konteks.balik)] } }, anak.map(b => gambarBlok(b, { ...konteks, rataInduk: blok.rataKolom?.[i] || konteks.rataInduk }))));
     elemen.append(...(konteks.balik?.datar ? isiKolom.reverse() : isiKolom));
   },
@@ -592,7 +593,7 @@ function gambarSlide(slide, i, desain, lebar, mode = 'edit') {
     [nomor, posisiNomor], [seri && gambarPenandaTeks('seri', seri, brand), arahPosisi(seri?.posisi)],
     [akun && gambarPenandaTeks('akun', akun, brand), arahPosisi(akun?.posisi)], [logo, posisiLogo],
   ]);
-  return h('div', { class: 'bingkai', style: { width: `${lebar}px`, height: `${ukuran.tinggi * skala}px` } }, kanvas);
+  return h('div', { class: 'bingkai', 'data-pas': slide.gaya.pasOtomatis === false ? 'mati' : null, style: { width: `${lebar}px`, height: `${ukuran.tinggi * skala}px` } }, kanvas);
 }
 const tegakDipakai = (z, slide) => z.tegakSendiri || slide.gaya.tegak || z.tegak || 'awal';
 // A zone in the same color as the slide would vanish, so it gets flipped. A color the user picked is taken as is.
@@ -611,7 +612,7 @@ function pasSlide(bingkai) {
     const tinggi = wadah.style.top === 'auto' ? Infinity : wadah.clientHeight - parseFloat(gaya.paddingTop) - parseFloat(gaya.paddingBottom);
     const isLuber = () => isi.offsetHeight > tinggi + 1 || [isi, ...isi.querySelectorAll('.isi-kolom, .poin > *, .sel, .isi-titik, .hari-kal')].some(e => e.scrollWidth > e.clientWidth + TOLERANSI_LEBAR_PX && e.clientWidth);
     let skala = 1;
-    while (isLuber() && skala > SKALA_MIN) {
+    while (bingkai.dataset.pas !== 'mati' && isLuber() && skala > SKALA_MIN) {
       skala -= LANGKAH_SKALA;
       isi.style.setProperty('--skala', skala);
     }

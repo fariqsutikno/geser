@@ -428,11 +428,20 @@ function fieldBlok(blok) {
     blok.jenis === 'gambar' && h('div', { class: 'dua-kolom' }, tombol(blok.gambar ? 'Replace photo' : 'Add photo', () => masukkanFoto(blok.id)), blok.gambar && tombol('Remove', () => ubah(() => { delete blok.gambar; }))),
     blok.jenis === 'icon' && tombol([gambarIcon(blok.icon), 'Change icon'], () => pilihIcon(nama => ubah(() => { blok.icon = nama; blok.pilihanSendiri = true; })), { class: 'berikon' }),
     blok.jenis === 'kolom' && pilihan('Number of columns', { 2: '2', 3: '3' }, blok.kolom.length, n => setelJumlahKolom(blok, Number(n))),
+    blok.jenis === 'kolom' && fieldLebarKolom(blok),
     blok.jenis === 'daftar' && fieldDaftar(blok),
     blok.jenis === 'grafik' && fieldGrafik(blok),
     Object.hasOwn(FIELD_ELEMEN, blok.jenis) && FIELD_ELEMEN[blok.jenis](blok),
     blok.jenis === 'tombol' && h('div', { class: 'dua-kolom' }, tombol(blok.icon ? [gambarIcon(blok.icon), 'Change icon'] : 'Add icon', () => pilihIcon(nama => ubah(() => { blok.icon = nama; })), { class: 'berikon' }), blok.icon && tombol('Remove icon', () => ubah(() => { delete blok.icon; }))),
   ];
+}
+
+function fieldLebarKolom(blok) {
+  const lebar = lebarKolomDipakai(blok);
+  const batas = [LEBAR_KOLOM_MIN_PERSEN, 100 - LEBAR_KOLOM_MIN_PERSEN * (lebar.length - 1)];
+  return berjudul('Column width (%)', h('div', { class: lebar.length === 2 ? 'dua-kolom' : 'tiga-kolom' }, lebar.map((persen, i) =>
+    bidangGeser(`${i + 1}`, `Column ${i + 1} width`, Math.round(persen), { batas, petunjuk: `Column ${i + 1} width in %. The other columns take the rest`, sesudah: segarkan }, `lebar-kolom-${blok.id}-${i}`,
+      x => { if (x !== undefined) setelGaya(blok, { lebarKolom: bagiLebarKolom(lebarKolomDipakai(blok), i, x) }); }))));
 }
 
 // ---- Element: position ----
@@ -535,7 +544,7 @@ function panelElemen(blok) {
   const kunci = nama => `${nama}-${blok.id}`;
   const terukur = ukurBlok(blok.id);
   const bidang = (tanda, nama, angka, atribut, sifat) => bidangGeser(tanda, nama, angka, atribut, kunci(nama), sifat);
-  const semuaSifat = [];
+  const semuaSifat = blok.jenis === 'kolom' ? ['lebarKolom'] : [];
   // A section knows which properties it owns, so its reset and "Reset all styling" agree.
   const resetSifat = (judul, daftarSifat) => {
     semuaSifat.push(...daftarSifat);
@@ -677,6 +686,7 @@ function panelSlide() {
       berjudul('Title and text contrast', ruas('Title and text contrast', { tenang: 'Calm', pas: 'Normal', berani: 'Bold' }, gaya.jarak, jarak => cobaGaya({ jarak }))),
       h('div', { class: 'dua-kolom' }, bidangGeser('letter-spacing', 'Letter spacing on this slide', gaya.jarakHuruf ?? '', { batas: BATAS_JARAK_HURUF, langkah: 0.5, kosong: 'Brand', petunjuk: 'Letter spacing for every element on this slide, % of the font size. An element’s own value beats it' }, `huruf-${slide.id}`, x => pasangGaya({ jarakHuruf: x ?? null })))),
     bagianGaya('Spacing', ['spasi'], ruas('Space between elements', { rapat: 'Tight', pas: 'Normal', longgar: 'Loose' }, gaya.spasi, spasi => cobaGaya({ spasi }))),
+    bagianGaya('Auto-fit', ['pasOtomatis'], ruas('Shrink content that does not fit', { true: 'On', false: 'Off' }, gaya.pasOtomatis !== false, x => cobaGaya({ pasOtomatis: x === 'true' }))),
     tambahan({ judul: 'Background gradient', isAda: Boolean(gaya.gradasi), tambah: () => resetGayaSlide(slide, { gradasi: 'turun' }), hapus: () => resetGayaSlide(slide, { gradasi: null }) },
       gaya.gradasi && galeri(Object.fromEntries(Object.entries(GRADASI_LATAR).map(([id, [nama]]) => [id, nama])), gaya.gradasi, gradasi => ({ gradasi }), gradasi => cobaGaya({ gradasi }))),
     !coba && tambahan({ judul: 'Flip', isAda: Boolean(slide.balik), tambah: () => balikSlide(aktif, 'datar'), hapus: () => ubah(() => { delete slide.balik; }) }, tombolBalik(slide)),
