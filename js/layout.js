@@ -96,7 +96,7 @@ const BRAND_AWAL = [
 
 const KELOMPOK = {
   dasar: 'Basic',  cover: 'Cover', editorial: 'Editorial', info: 'Infographic', polos: 'Plain text', isi: 'Title + text', langkah: 'Steps', daftar: 'Lists', banding: 'Compare', tanya: 'Q&A',
-  angka: 'Numbers', grafik: 'Charts', kutipan: 'Quotes & reviews', gambar: 'Images', promo: 'Selling', acara: 'Events', profil: 'Profile', penutup: 'Call to action', story: 'Story', presentasi: 'Presentation', kosong: 'Blank',
+  angka: 'Numbers', grafik: 'Charts', kutipan: 'Quotes & reviews', gambar: 'Images', promo: 'Selling', acara: 'Events', profil: 'Profile', penutup: 'Call to action', arab: 'Arabic & dalil', story: 'Story', presentasi: 'Presentation', kosong: 'Blank',
 };
 
 const M = '96px', A = 'var(--atas)', B = 'var(--bawah)';
@@ -362,6 +362,19 @@ kelompok('kutipan', [
   ['Three reviews', 1, [zona(`${A} ${M} 74% ${M}`, [teks('subjudul', 'What they say')]), kartu(`25% 18% 57% ${M}`, [paragraf('First review.'), teks('label', 'Name')], { isian: '36px 40px', tegak: 'sebar' }), kartu(`45% ${M} 37% 18%`, [paragraf('Second review.'), teks('label', 'Name')], { latar: 'gelap', isian: '36px 40px', tegak: 'sebar' }), kartu(`65% 18% 17% ${M}`, [paragraf('Third review.'), teks('label', 'Name')], { latar: 'aksen', isian: '36px 40px', tegak: 'sebar' })]],
   ['Quote over a photo', 1, [zonaFoto('0 0 30% 0'), kartu(`48% ${M} ${B} ${M}`, [teks('subjudul', '“I just want to leave on time.”'), teks('keterangan', 'Employee, second year')], { latar: 'gelap', tegak: 'sebar' })]],
   ['Book or podcast pick', 2, [zona(`${A} ${M} 76% ${M}`, [teks('label', 'This week’s pick'), teks('judulkecil', 'Worth your evening')]), zonaFoto(`26% 56% 32% ${M}`), zona(`26% ${M} 32% 48%`, [teks('subjudul', 'Title goes here'), teks('keterangan', 'Author or host')], { tegak: 'tengah' }), kartu(`71% ${M} ${B} ${M}`, [paragraf('Why it’s worth it, in two lines.')], { latar: 'aksen-muda', tegak: 'tengah', isian: '32px 48px' })]],
+]);
+
+// Quran 94:5, 20:114 and Bukhari 1, copied from their sources. Don't retype them.
+const NIAT = 'إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ';
+const NIAT_LANJUT = 'وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى';
+const SUMBER_NIAT = 'HR. Bukhari no. 1';
+kelompok('arab', [
+  ['Arabic quote', 1, [zona(UTUH, [judul('فَإِنَّ مَعَ الْعُسْرِ يُسْرًا', { rata: 'tengah' }), garis(), teks('keterangan', 'QS. Asy-Syarh: 5', { rata: 'tengah' })], { tegak: 'tengah' })], 'gelap'],
+  ['Dalil and translation', 1, [zona(UTUH, [teks('label', 'Dalil'), judul('وَقُل رَّبِّ زِدْنِي عِلْمًا', { rata: 'tengah' }), garis(), teks('besar', '“Ya Tuhanku, tambahkanlah ilmu kepadaku.”', { rata: 'tengah' }), teks('keterangan', 'QS. Thaha: 114', { rata: 'tengah' })], { tegak: 'tengah' })]],
+  ['Sentence commentary', 1, [zona(`${A} ${M} 64% ${M}`, [teks('subjudul', `==${NIAT}==، ${NIAT_LANJUT}`, { rata: 'tengah' })], { latar: 'netral', tegak: 'tengah', isian: '40px' }), zona(`40% ${M} ${B} ${M}`, [judul(NIAT, { rata: 'tengah' }), garis(), paragraf('Maksudnya: nilai sebuah amal kembali kepada niat pelakunya.'), teks('keterangan', SUMBER_NIAT)], { tegak: 'awal' })]],
+  ['Vocabulary table', 1, [zona(UTUH, [judul(NIAT, { rata: 'tengah' }), tabel('garis', [['Kata', 'Arti'], ['إِنَّمَا', 'hanyalah'], ['الْأَعْمَالُ', 'amal-amal'], ['بِ', 'dengan'], ['النِّيَّاتِ', 'niat-niat']]), teks('keterangan', SUMBER_NIAT)], { tegak: 'sebar' })]],
+  ['Full Arabic', 1, [zona(UTUH, [teks('subjudul', NIAT), daftar('nomor', [[NIAT_LANJUT], ['فَمَنْ كَانَتْ هِجْرَتُهُ إِلَى دُنْيَا يُصِيبُهَا'], ['أَوْ إِلَى امْرَأَةٍ يَنْكِحُهَا'], ['فَهِجْرَتُهُ إِلَى مَا هَاجَرَ إِلَيْهِ']]), teks('keterangan', 'رَوَاهُ الْبُخَارِيُّ')], { tegak: 'sebar' })]],
+  ['Lessons from a dalil', 1, [zona(`0 0 62% 0`, [teks('subjudul', NIAT, { rata: 'tengah' }), teks('keterangan', SUMBER_NIAT, { rata: 'tengah' })], { latar: 'gelap', tegak: 'akhir', isian: `${A} ${M} 56px` }), zona(`42% ${M} ${B} ${M}`, [daftar('angka', [['Niat dulu', 'Periksa tujuan sebelum beramal.'], ['Amal yang sama', 'Nilainya bisa berbeda karena niat.'], ['Luruskan lagi', 'Niat perlu dijaga sepanjang amal.']])])]],
 ]);
 
 kelompok('promo', [
@@ -854,7 +867,7 @@ const TAG_KELOMPOK = {
   editorial: ['editorial', 'article', 'text', 'long read'], info: ['infographic', 'data', 'diagram'],
   langkah: ['how to', 'tutorial', 'process', 'guide', 'recipe', 'tips'], daftar: ['bullet', 'tips', 'points', 'checklist'], banding: ['versus', 'vs', 'compare', 'difference', 'before after', 'pros cons', 'myth'], tanya: ['faq', 'question', 'answer'],
   angka: ['statistic', 'stat', 'percent', 'data', 'number', 'infographic'], grafik: ['graph', 'data', 'bar', 'donut', 'line', 'infographic'], kutipan: ['testimonial', 'review', 'feedback', 'recommendation'], gambar: ['picture', 'image'],
-  promo: ['pricing', 'sale', 'product', 'offer', 'discount', 'shop'], acara: ['event', 'schedule', 'date', 'webinar', 'class', 'agenda', 'location'], profil: ['about me', 'bio', 'introduction', 'team'], penutup: ['cta', 'call to action', 'last slide', 'follow', 'save', 'share', 'thanks'], story: ['story', 'vertical'], presentasi: ['presentation', 'deck', 'slides'], kosong: ['empty'], sendiri: [],
+  promo: ['pricing', 'sale', 'product', 'offer', 'discount', 'shop'], acara: ['event', 'schedule', 'date', 'webinar', 'class', 'agenda', 'location'], profil: ['about me', 'bio', 'introduction', 'team'], arab: ['arabic', 'arab', 'dalil', 'quran', 'hadith', 'syarh', 'rtl'], penutup: ['cta', 'call to action', 'last slide', 'follow', 'save', 'share', 'thanks'], story: ['story', 'vertical'], presentasi: ['presentation', 'deck', 'slides'], kosong: ['empty'], sendiri: [],
 };
 // Ordered by usefulness: the first ones are the chips shown before "More tags".
 const TAG_CEPAT = ['dense', 'infographic', 'editorial', 'table', 'timeline', 'calendar', 'giveaway', 'photo', 'chart', 'list', 'quote', 'two columns', 'tips', 'pricing', 'story', 'event', 'minimal', 'dark'];

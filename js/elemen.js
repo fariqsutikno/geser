@@ -48,6 +48,7 @@ function siapkanElemen(elemen, blok, { naikan, rasioTinggi, desain }) {
   elemen.dataset.font = font.id;
   // A minimum, so a height the user picks stretches the rows but never cuts them off.
   gayai(elemen, { '--naikan': naikan, 'font-family': keluargaFont(font), 'min-height': blok.px ? `calc(${blok.px * rasioTinggi}px * var(--skala, 1))` : null });
+  pasangArab(elemen, JSON.stringify(butirDipakai(blok)), desain.brand);
 }
 
 // Cells take **bold**, and [v] or [x] become check and cross marks.

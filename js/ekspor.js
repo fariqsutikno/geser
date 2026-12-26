@@ -12,6 +12,7 @@ function alamatTertanam(alamat) {
 async function cssTertanam(bingkai) {
   const isAdaMiring = Boolean(bingkai.querySelector('.miring'));
   const daftarFont = new Set([...bingkai.querySelectorAll('[data-font]')].map(e => e.dataset.font));
+  for (const e of bingkai.querySelectorAll('[data-font-arab]')) daftarFont.add(e.dataset.fontArab);
   let css = await (await fetch('css/slide.css')).text();
   for (const id of daftarFont) {
     const ragam = cariFont(id).ragam.filter(r => isAdaMiring || !r.miring);

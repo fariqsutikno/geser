@@ -136,7 +136,7 @@ img.logo.di-foto { box-sizing: content-box; background-color: transparent; }
 
 .baris-tabel { flex: 1 0 auto; display: grid; grid-template-columns: var(--kolom-tabel); border-bottom: 2px solid color-mix(in srgb, var(--tinta) 22%, transparent); }
 .sel { display: grid; align-content: center; min-width: 0; padding: 0.55em 0.5em; overflow-wrap: anywhere; text-align: center; }
-.sel:first-child { text-align: left; }
+.sel:first-child { text-align: start; }
 .sel .ikon { font-size: 1.45em; justify-self: center; }
 .sel:first-child .ikon { justify-self: start; }
 .sel .ikon.tanda-check { color: var(--aksen); }
@@ -210,3 +210,13 @@ img.logo.di-foto { box-sizing: content-box; background-color: transparent; }
 .dicerminkan.linimasa.datar .isi-titik { direction: ltr; }
 .dicerminkan.linimasa.datar .titik-waktu { padding: 0 0 0 0.6em; }
 .dicerminkan.linimasa.datar .titik-waktu::after { left: -0.1em; right: var(--tanda-waktu); }
+
+/* Spaced or squeezed letters break the joins in Arabic. */
+.blok.arab, .blok.arab * { letter-spacing: 0 !important; }
+.kanvas[dir=rtl] { text-align: right; }
+/* Tables are set in caption size, too small to read harakat. */
+.blok.tabel.arab { font-size: calc(var(--px-paragraf) * var(--skala, 1) * var(--naikan, 1)); }
+/* Latin lines on a right-to-left slide keep their own order, so the full stop stays at the end. */
+.kanvas[dir=rtl] :is(.blok.teks, .poin b, .poin p) { unicode-bidi: plaintext; }
+/* Arabic points are whole sentences, so they read at body size and not as point titles. */
+.blok.daftar.arab .poin b { font-weight: 400; }

@@ -782,6 +782,7 @@ function panelSetup() {
     kepalaSetup('Setup for all slides'),
     bagianBrand,
     bagian('Slide size', tombolReset('Reset slide size', () => setup.ukuran !== SETUP_AWAL.ukuran, () => ubah(() => { setup.ukuran = SETUP_AWAL.ukuran; })), pilihUkuran(setup)),
+    bagian('Reading direction', null, pilihanTurun('', { ltr: 'Left to right', rtl: 'Right to left (Arabic)' }, setup.arah || 'ltr', arah => ubah(() => { if (arah === 'rtl') setup.arah = arah; else delete setup.arah; }), 'Reading direction')),
     bagian('On every slide', null, Object.keys(PENANDA).map(barisPenandaSetup)),
     fieldMargin(setup),
   ];
@@ -845,6 +846,7 @@ function panelBrand() {
       tombol([gambarIcon('upload'), 'Add logo images'], () => unggahLogo(brand), { class: 'berikon' })),
     bagianBrand('Fonts', 'font',
       Object.entries({ judul: 'Title', isi: 'Body', label: 'Label' }).map(([bagianFont, nama]) => pilihanTurun(nama, petaNama(semuaFont()), cariFont(brand.font[bagianFont]).id, f => ubah(() => { brand.font[bagianFont] = f; }))),
+      Object.entries({ arabJudul: 'Arabic title', arabIsi: 'Arabic body' }).map(([bagianFont, nama]) => pilihanTurun(nama, petaNama(semuaFont()), cariFont(brand.font[bagianFont] || FONT_ARAB_AWAL).id, f => ubah(() => { brand.font[bagianFont] = f; }))),
       tombol([gambarIcon('upload'), 'Upload fonts'], unggahFont, { class: 'berikon' }),
       pustaka.font.map(f => h('div', { class: 'baris berkas-brand' }, h('span', { style: { 'font-family': keluargaFont(f) } }, f.nama), tombolIcon('trash', `Delete font ${f.nama}`, () => ubah(() => { pustaka.font = pustaka.font.filter(x => x.id !== f.id); }), { disabled: pustaka.brand.some(b => Object.values(b.font).includes(f.id)), title: 'A font used by a brand can’t be deleted' })))),
     bagian('Text sizes', tombolReset('Reset text sizes', () => pxPeran('judul', brand) !== JUDUL_PX_AWAL || Boolean(brand.jarakHuruf || brand.tinggiBaris), () => ubah(() => { delete brand.judulPx; delete brand.jarakHuruf; delete brand.tinggiBaris; })), fieldSkala(brand)),

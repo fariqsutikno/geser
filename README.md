@@ -11,7 +11,7 @@ No account, no upload, no packages to install. *Geser* is Indonesian for "swipe"
 [![License: MIT](https://img.shields.io/badge/license-MIT-0A8F63)](LICENSE)
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-0A8F63)
 ![Python 3](https://img.shields.io/badge/python-3-12372A)
-![300 layouts](https://img.shields.io/badge/layouts-300-12372A)
+![306 layouts](https://img.shields.io/badge/layouts-306-12372A)
 
 [Cara pakai](#cara-pakai-bahasa-indonesia) · [Quick start](#quick-start) · [Features](#features) · [First carousel](#make-your-first-carousel) · [Create with AI](#create-a-layout-with-ai) · [How it works](#how-it-works) · [Contributing](#contributing)
 
@@ -30,6 +30,16 @@ Geser dipakai untuk membuat carousel, story, dan slide di komputer sendiri. Tamp
 3. Klik **Setup** untuk memilih ukuran dan brand (warna, font).
 4. Pilih layout di **Layouts**, klik teksnya, lalu ganti dengan tulisanmu.
 5. **+ Add slide** untuk menambah slide, **Preview** untuk melihat, **Export** untuk jadi gambar PNG.
+
+### Teks Arab dan RTL
+
+- **Layout siap pakai:** di **Layouts**, cari kategori **Arabic & dalil**: kutipan, dalil dan terjemah, syarh kalimat, mufradat, full Arab, dan faidah dalil.
+- **Ketik saja:** teks yang diawali huruf Arab otomatis kanan-ke-kiri. Kalimat Indonesia berisi kutipan Arab tetap kiri-ke-kanan.
+- **Carousel full Arab:** **Setup > Reading direction > Right to left**. Nomor slide, logo, daftar, dan tabel ikut pindah sisi. Berlaku untuk semua slide.
+- **Font Arab:** bawaannya Amiri. Ganti di menu brand > **Edit** > **Arabic title** dan **Arabic body**.
+- **Ukuran:** ikut skala yang sama dengan teks Latin.
+
+Periksa ayat, hadits, dan penjelasannya sebelum dibagikan, termasuk yang ada di contoh layout.
 
 ### Menyimpan: seperti Word, bukan seperti Google Docs atau Canva
 
@@ -52,7 +62,7 @@ Geser memang menyimpan draf sementara di browser, tetapi draf itu hilang kalau d
 
 ## Features
 
-### 300 layouts, with search
+### 306 layouts, with search
 
 <img src="docs/images/layouts.webp" alt="Eight layouts: a giant word cover, an icon list, an article with side notes, a feature table, a timeline, a month calendar, a bar chart and a large quote">
 
@@ -76,7 +86,8 @@ Geser memang menyimpan draf sementara di browser, tetapi draf itu hilang kalau d
 | Lists | 12 | Call to action | 16 |
 | Compare | 20 | Blank | 3 |
 | Q&A | 5 | Story | 20 |
-| Presentation | 30 | **Total** | **300** |
+| Presentation | 30 | Arabic & dalil | 6 |
+| **Total** | **306** | | |
 
 </details>
 
@@ -115,6 +126,14 @@ Geser memang menyimpan draf sementara di browser, tetapi draf itu hilang kalau d
 
 - One slide in view, one step per swipe, arrow key or dot.
 - Sample text and empty elements are left out, as in the export.
+
+### Arabic text and right to left
+
+- Six layouts in **Arabic & dalil**: quote, dalil with translation, sentence commentary, vocabulary table, full Arabic and lessons from a dalil.
+- Text that starts with an Arabic letter reads right to left on its own. Arabic letters use the Arabic font, Latin letters keep the brand font.
+- **Setup > Reading direction** mirrors the slide number, logo, lists and tables for a whole carousel.
+- A brand has its own **Arabic title** and **Arabic body** fonts. [Amiri](https://github.com/aliftype/amiri) is built in.
+- DESIGN.md styles do not carry the Arabic font choice yet. `.geser` files do.
 
 ## Quick start
 
@@ -408,5 +427,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and conventions.
 
 - Code: [MIT License](LICENSE)
 - Google Sans: [SIL Open Font License](fonts/OFL.txt)
+- Amiri: [SIL Open Font License](fonts/OFL-Amiri.txt), from [aliftype/amiri](https://github.com/aliftype/amiri)
 - Icons: [Lucide](https://lucide.dev), ISC License, included in `icon.js`
 - Style format: [DESIGN.md](https://github.com/google-labs-code/design.md)

@@ -91,6 +91,7 @@ const GRADASI_LATAR = {
 const WARNA_TEKS = { kuat: '--tinta', redup: '--redup', aksen: '--aksen', terang: '--w-terang', netral: '--w-netral', gelap: '--w-gelap', variasi: '--w-variasi' };
 const FONT_BAWAAN = [
   { id: 'google', nama: 'Google Sans', ragam: [{ alamat: 'fonts/GoogleSans.ttf', tebal: '400 700' }, { alamat: 'fonts/GoogleSansItalic.ttf', tebal: '400 700', miring: true }] },
+  { id: 'amiri', nama: 'Amiri (Arabic)', ragam: [{ alamat: 'fonts/Amiri-Regular.ttf', tebal: '400' }, { alamat: 'fonts/Amiri-Bold.ttf', tebal: '700' }] },
   { id: 'serif', nama: 'System serif', keluarga: 'serif', ragam: [] },
   { id: 'mono', nama: 'System mono', keluarga: 'monospace', ragam: [] },
 ];
@@ -200,8 +201,28 @@ const cssWarna = warna => warna.startsWith('#') ? warna : `var(${WARNA_TEKS[warn
 const semuaFont = () => [...FONT_BAWAAN, ...pustaka.font];
 const cariFont = id => semuaFont().find(f => f.id === id) || FONT_BAWAAN[0];
 const keluargaFont = font => font.keluarga || `'geser-${font.id}', sans-serif`;
-const cssFont = (font, alamatRagam) => font.ragam.map(r => `@font-face{font-family:'geser-${font.id}';src:url("${alamatRagam(r)}");font-weight:${r.tebal};font-style:${r.miring ? 'italic' : 'normal'}}`).join('\n');
+const cssMuka = (keluarga, r, alamatRagam, tambahan = '') => `@font-face{font-family:'${keluarga}';src:url("${alamatRagam(r)}");font-weight:${r.tebal};font-style:${r.miring ? 'italic' : 'normal'}${tambahan}}`;
+// Every font also gets an Arabic-only twin, so it can sit in front of a Latin font without taking over its letters.
+const UNICODE_ARAB = 'U+0600-06FF,U+0750-077F,U+0870-08FF,U+FB50-FDFF,U+FE70-FEFF';
+const cssFont = (font, alamatRagam) => font.ragam.flatMap(r => [cssMuka(`geser-${font.id}`, r, alamatRagam), cssMuka(`geser-arab-${font.id}`, r, alamatRagam, `;unicode-range:${UNICODE_ARAB}`)]).join('\n');
 const alamatRagam = r => r.alamat || alamatBerkas(r.berkas);
+
+const FONT_ARAB_AWAL = 'amiri';
+const HURUF_ARAB = /\p{Script=Arabic}/u;
+const DIAWALI_ARAB = /^[^\p{L}]*\p{Script=Arabic}/u;
+// Harakat above and below need more room than Latin line heights give.
+const TINGGI_BARIS_ARAB_MIN = 1.7;
+const isAdaArab = isi => HURUF_ARAB.test(isi);
+// peran is the brand's Latin font slot: titles take the Arabic title font, everything else the Arabic body font.
+function pasangArab(elemen, isi, brand, peran = 'isi') {
+  if (!isAdaArab(isi)) return;
+  const font = cariFont(brand.font[peran === 'judul' ? 'arabJudul' : 'arabIsi'] || FONT_ARAB_AWAL);
+  const keluarga = font.keluarga || `'geser-arab-${font.id}'`;
+  elemen.classList.add('arab');
+  elemen.dataset.fontArab = font.id;
+  elemen.style.fontFamily = `${keluarga}, ${elemen.style.fontFamily}`;
+  if (DIAWALI_ARAB.test(isi)) elemen.setAttribute('dir', 'rtl');
+}
 
 const cssGarisTeks = p => [p.garisBawah && 'underline', p.coret && 'line-through'].filter(Boolean).join(' ') || null;
 function tulisPotongan(elemen, potongan, isTebalBawaan, isMiringBawaan) {
@@ -289,6 +310,7 @@ const GAMBAR_JENIS = {
     gayai(elemen, { '--naikan': naikan, 'font-family': keluargaFont(font), 'line-height': tinggiBarisDasar(blok, desain.brand) + (blok.baris || 0) * SATUAN.baris });
     const butir = isTerisi(blok) ? blok.butir.filter(isPoinTerisi) : blok.contoh || [{ judul: 'Point one', isi: '' }];
     butir.forEach((poin, i) => elemen.append(h('div', { class: 'poin' }, isiPoin(blok.model, poin, i))));
+    pasangArab(elemen, butir.map(p => `${p.judul || ''} ${p.isi || ''}`).join(' ').trim(), desain.brand);
   },
 };
 
@@ -309,17 +331,20 @@ function gambarTeks(elemen, tujuan, blok, { gaya, naikan, desain }) {
   const font = cariFont(blok.fontSendiri || desain.brand.font[peran.font]);
   const barisDasar = tinggiBarisDasar(blok, desain.brand);
   elemen.classList.add(blok.peran);
+  const potongan = isTerisi(blok) ? blok.teks : potonganContoh(blok);
+  const isiTeks = teksPolos(potongan);
   elemen.classList.toggle('vertikal', Boolean(blok.vertikal));
   elemen.dataset.font = font.id;
   gayai(elemen, {
-    'font-family': keluargaFont(font), 'font-size': `calc(${ukuran}px * var(--skala, 1))`, 'line-height': Math.max(0.6, barisDasar + (blok.baris || 0) * SATUAN.baris),
+    'font-family': keluargaFont(font), 'font-size': `calc(${ukuran}px * var(--skala, 1))`, 'line-height': Math.max(0.6, (isAdaArab(isiTeks) ? Math.max(barisDasar, TINGGI_BARIS_ARAB_MIN) : barisDasar) + (blok.baris || 0) * SATUAN.baris),
     color: blok.warna ? cssWarna(blok.warna) : null, 'text-transform': blok.kapital ? 'uppercase' : null,
   });
   if (blok.kotak) {
     elemen.classList.add('berkotak');
     gayai(elemen, warnaPermukaan(desain.brand, blok.kotak));
   }
-  tulisAlinea(tujuan, isTerisi(blok) ? blok.teks : potonganContoh(blok), blok);
+  pasangArab(elemen, isiTeks, desain.brand, peran.font);
+  tulisAlinea(tujuan, potongan, blok);
 }
 // Runs split at line breaks, so each paragraph can have its own indent and spacing.
 function pecahAlinea(potongan) {
@@ -391,6 +416,8 @@ function gambarBlok(blok, konteks) {
   if (mode === 'edit' && !isTerisi(blok)) elemen.classList.add('contoh');
   GAMBAR_JENIS[blok.jenis](elemen, blok, { ...konteks, naikan: naikanBlok(blok) });
   gayaBlok(elemen, blok, konteks);
+  // Left is only the default, so for right-to-left text it means "where the line starts". A choice the user made stays.
+  if (rata === 'kiri' && !blok.rataSendiri && (konteks.isRtl || elemen.getAttribute('dir') === 'rtl')) elemen.style.textAlign = konteks.isRtl ? 'right' : 'start';
   if (ekor) elemen.dataset.ekor = ekor;
   // A mirrored right-aligned list or timeline moves its markers to the right too.
   if (balik?.datar && rata === 'kanan') elemen.classList.add('dicerminkan');
@@ -437,7 +464,7 @@ function gambarNomor(jenis, setup, i, jumlah, brand) {
   if (jenis === 'garis') return h('span', { class: 'nomor-slide progres', style: { '--maju': `${((i + 1) / jumlah) * 100}%`, '--besar': besar } });
   const duaAngka = n => String(n).padStart(2, '0');
   const font = cariFont(brand.font.label);
-  return h('span', { class: 'nomor-slide', 'data-font': font.id, style: { 'font-family': keluargaFont(font), '--besar': besar } }, jenis === 'lengkap' ? `${duaAngka(i + 1)} / ${duaAngka(jumlah)}` : String(i + 1));
+  return h('span', { class: 'nomor-slide', dir: 'ltr', 'data-font': font.id, style: { 'font-family': keluargaFont(font), '--besar': besar } }, jenis === 'lengkap' ? `${duaAngka(i + 1)} / ${duaAngka(jumlah)}` : String(i + 1));
 }
 
 const isAdaPenandaDi = (setup, tepi) => (setup.logo !== 'tanpa' && setup.posisiLogo.startsWith(tepi)) || (setup.nomor !== 'tanpa' && setup.posisiNomor.startsWith(tepi));
@@ -517,7 +544,11 @@ function gambarSlide(slide, i, desain, lebar, mode = 'edit') {
   const pilihanLogo = slide.logo || (!slide.logoLayout?.isTanpa && (setup.logoDi === 'semua' || i === 0 || i === jumlah - 1) ? setup.logo : 'tanpa');
   const balik = slide.balik || {};
   const logoLayout = slide.logoLayout?.posisi ? { ...slide.logoLayout, posisi: cerminPosisi(slide.logoLayout.posisi, balik) } : slide.logoLayout;
-  const { posisiLogo, posisiNomor, ukuranLogo } = penandaSlide({ ...slide, logoLayout }, setup, pilihanLogo !== 'tanpa');
+  const penanda = penandaSlide({ ...slide, logoLayout }, setup, pilihanLogo !== 'tanpa');
+  const isRtl = setup.arah === 'rtl';
+  const arahPosisi = posisi => posisi && isRtl ? cerminPosisi(posisi, { datar: true }) : posisi;
+  const { ukuranLogo } = penanda;
+  const posisiLogo = arahPosisi(penanda.posisiLogo), posisiNomor = arahPosisi(penanda.posisiNomor);
   const seri = penandaTeks('seri', slide, setup, i, jumlah);
   const akun = penandaTeks('akun', slide, setup, i, jumlah);
   const tinggiLogo = TINGGI_LOGO_PX * (1 + ukuranLogo * SATUAN.ukuran);
@@ -529,14 +560,14 @@ function gambarSlide(slide, i, desain, lebar, mode = 'edit') {
   const isTeksDi = tepi => [seri, akun].some(p => p?.posisi.startsWith(tepi));
   const permukaanStabilo = warnaPermukaan(brand, 'aksen-muda');
   const margin = marginDipakai(setup);
-  const kanvas = h('div', { class: 'kanvas', style: {
+  const kanvas = h('div', { class: 'kanvas', dir: isRtl ? 'rtl' : null, style: {
     width: `${ukuran.lebar}px`, height: `${ukuran.tinggi}px`, transform: `scale(${skala})`, '--margin-atas': `${margin.atas}px`, '--margin-bawah': `${margin.bawah}px`, '--kanan': `${margin.kanan}px`, '--kiri': `${margin.kiri}px`,
     '--atas': `${margin.atas + (isAdaPenandaDi(setup, 'atas') || isLogoDi('atas') || isNomorDi('atas') || isTeksDi('atas') ? ruangPenanda('atas') : 0)}px`, '--bawah': `${margin.bawah + (isLogoDi('bawah') || isNomorDi('bawah') || isTeksDi('bawah') ? ruangPenanda('bawah') : 0)}px`,
     '--stabilo': permukaanStabilo['--latar'], '--stabilo-tinta': permukaanStabilo['--tinta'],
     ...Object.fromEntries(Object.keys(SEMUA_LATAR).map(id => [`--w-${id}`, hexLatar(brand, id)])), ...warnaPermukaan(brand, latar), '--campur': latar === 'aksen' ? 'var(--w-terang)' : 'var(--w-aksen)', 'background-image': GRADASI_LATAR[slide.gaya.gradasi]?.[1],
     '--px-paragraf': `${pxPeran('paragraf', brand)}px`, '--px-keterangan': `${pxPeran('keterangan', brand)}px`,
   } });
-  const konteks = { gaya: slide.gaya, mode, desain, latar, balik, rasioTinggi: rasioTinggiBlok('gambar', setup) };
+  const konteks = { gaya: slide.gaya, mode, desain, latar, balik, isRtl, rasioTinggi: rasioTinggiBlok('gambar', setup) };
   slide.zona.forEach((z, nomorZona) => {
     const latarZona = latarDipakai(z, latar);
     const inset = cerminJarak(z.inset, balik);
@@ -558,8 +589,8 @@ function gambarSlide(slide, i, desain, lebar, mode = 'edit') {
     kanvas.append(wadah);
   });
   taruhSemuaPenanda(kanvas, [
-    [nomor, posisiNomor], [seri && gambarPenandaTeks('seri', seri, brand), seri?.posisi],
-    [akun && gambarPenandaTeks('akun', akun, brand), akun?.posisi], [logo, posisiLogo],
+    [nomor, posisiNomor], [seri && gambarPenandaTeks('seri', seri, brand), arahPosisi(seri?.posisi)],
+    [akun && gambarPenandaTeks('akun', akun, brand), arahPosisi(akun?.posisi)], [logo, posisiLogo],
   ]);
   return h('div', { class: 'bingkai', style: { width: `${lebar}px`, height: `${ukuran.tinggi * skala}px` } }, kanvas);
 }

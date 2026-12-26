@@ -51,8 +51,8 @@ assert.equal(geser.nomorSorot([{ nilai: '2' }, { nilai: '9' }]), 1);
 assert.equal(geser.nomorSorot([{ nilai: '2', sorot: true }, { nilai: '9' }]), 0);
 
 // Layouts
-assert.equal(geser.LAYOUT.length, 300);
-assert.equal(new Set(geser.LAYOUT.map(l => l.id)).size, 300);
+assert.equal(geser.LAYOUT.length, 306);
+assert.equal(new Set(geser.LAYOUT.map(l => l.id)).size, 306);
 for (const [kelompok, jumlah, keluarga] of [['story', 20, 'story'], ['presentasi', 30, 'landscape']]) {
   const anggota = geser.LAYOUT.filter(l => l.kelompok === kelompok);
   assert(anggota.length === jumlah && anggota.every(l => l.untuk.join() === keluarga), kelompok);
