@@ -1,0 +1,529 @@
+'use strict';
+
+const LAMA_PESAN_MS = 4000;
+const JEDA_SIMPAN_MS = 500;
+const TINGGI_STRIP_PX = 84;
+const RUANG_PANGGUNG_PX = 92;
+const LEBAR_PREVIEW_MAKS_PX = 440;
+// Wide slides would be too short to read at the portrait width.
+const LEBAR_PREVIEW_LEBAR_MAKS_PX = 760;
+// Height the preview dialog needs around the slide.
+const RUANG_PREVIEW_PX = 220;
+const cari = id => document.getElementById(id);
+const HP = matchMedia('(max-width: 820px)');
+
+let diseret = null, jedaPesan, jedaSimpan, isPegangData = false;
+
+function pesan(isi) {
+  cari('pesan').textContent = isi;
+  cari('pesan').hidden = false;
+  clearTimeout(jedaPesan);
+  jedaPesan = setTimeout(() => { cari('pesan').hidden = true; }, LAMA_PESAN_MS);
+}
+function mulaiSeret(e, isi) { e.stopPropagation(); diseret = isi; e.dataTransfer.setData('text/plain', ''); e.dataTransfer.effectAllowed = 'move'; }
+function jatuhkan(tujuan) {
+  if (coba) return;
+  if (diseret?.widget) tambahBlok(diseret.widget, tujuan);
+  else if (diseret?.blok) pindahBlok(diseret.blok, tujuan);
+  diseret = null;
+}
+const terimaSeret = (jenis, jatuh) => ({
+  ondragover: e => { if (!jenis.some(j => diseret?.[j] != null)) return; e.preventDefault(); e.currentTarget.classList.add('seret'); },
+  ondragleave: e => e.currentTarget.classList.remove('seret'),
+  ondrop: e => { e.preventDefault(); e.stopPropagation(); jatuh(e); },
+});
+
+// ---- Stage ----
+function gambarPanggung() {
+  const wadah = cari('panggung');
+  wadah.replaceChildren();
+  const slide = slideTampil();
+  const ukuran = UKURAN[karosel.setup.ukuran];
+  const lebar = Math.max(120, Math.min(wadah.clientWidth - 48, (wadah.clientHeight - RUANG_PANGGUNG_PX) * ukuran.lebar / ukuran.tinggi));
+  if (!slide.layout) return wadah.append(h('div', { class: 'kerangka-kosong', style: { width: `${lebar}px`, height: `${lebar * ukuran.tinggi / ukuran.lebar}px` } }, 'Pick a layout for this slide in Layouts.'));
+  const bingkai = gambarSlide(slide, aktif, desainAktif(), lebar);
+  wadah.append(bingkai);
+  pasSlide(bingkai);
+  cari('peringatan').hidden = bingkai.dataset.muat === 'true';
+  if (!coba) wadah.append(gambarLapisan(wadah, bingkai, slide));
+}
+function gambarLapisan(wadah, bingkai, slide) {
+  const lapisan = h('div', { id: 'lapisan' });
+  const dasar = wadah.getBoundingClientRect();
+  const kotak = elemen => { const r = elemen.getBoundingClientRect(); return { x: r.left - dasar.left, y: r.top - dasar.top, w: r.width, h: r.height }; };
+  const elemenBlok = id => bingkai.querySelector(`[data-blok="${id}"]`);
+  const letakPilihan = terpilih && letak(slide, terpilih);
+  for (const { id, blok } of semuaDaftar(slide)) {
+    const elemenDaftar = bingkai.querySelector(`[data-daftar="${id}"]`);
+    if (!elemenDaftar || (elemenDaftar.closest('.zona-foto') && blok.length)) continue;
+    const luar = kotak(elemenDaftar);
+    if (slide.layout === LAYOUT_KOSONG && !blok.length && !semuaBlok(slide).length) {
+      const tujuan = { daftarId: id, posisi: 0 };
+      // The empty list itself has no height, so the button is centred on its area.
+      const ruang = kotak(elemenDaftar.closest('[data-area]') || elemenDaftar);
+      lapisan.append(tombol([gambarIcon('plus'), 'Add your first element'], () => { sisipan = tujuan; terpilih = null; tabKiri = 'tambah'; layarSetup = null; isSisiKanan = false; segarkan(); },
+        { class: 'berikon elemen-pertama', style: { left: `${ruang.x + ruang.w / 2}px`, top: `${ruang.y + ruang.h / 2}px` }, ...terimaSeret(['widget', 'blok'], () => jatuhkan(tujuan)) }));
+      continue;
+    }
+    const terlihat = posisi => { const elemen = blok[posisi] && elemenBlok(blok[posisi].id); return elemen && kotak(elemen); };
+    for (let posisi = 0; posisi <= blok.length; posisi++) {
+      const atas = terlihat(posisi - 1), bawah = terlihat(posisi);
+      const y = atas && bawah ? (atas.y + atas.h + bawah.y) / 2 : atas ? atas.y + atas.h + 13 : bawah ? bawah.y - 13 : luar.y + luar.h / 2;
+      const isDekatPilihan = letakPilihan?.daftarId === id && [letakPilihan.posisi, letakPilihan.posisi + 1].includes(posisi);
+      const tujuan = { daftarId: id, posisi };
+      const kelas = ['sela', (isDekatPilihan || !blok.length) && 'tetap', sisipan?.daftarId === id && sisipan.posisi === posisi && 'tujuan'].filter(Boolean).join(' ');
+      lapisan.append(tombol(h('span', {}, '+'), e => {
+        // These gaps lie over an area's empty space, so only the plus adds. A keyboard press has no pointer position.
+        if (e.detail && !e.target.closest('span') && blok.length && !isDalamKolom(id)) return pilihArea(Number(id.slice(1)));
+        sisipan = tujuan; terpilih = null; tabKiri = 'tambah'; layarSetup = null; isSisiKanan = false; segarkan();
+      }, { class: kelas, 'aria-label': 'Add an element here', style: { left: `${luar.x}px`, top: `${y - 11}px`, width: `${luar.w}px` }, ...terimaSeret(['widget', 'blok'], () => jatuhkan(tujuan)) }));
+    }
+  }
+  if (layarSetup) {
+    const tepi = kotak(bingkai);
+    const skala = tepi.w / UKURAN[karosel.setup.ukuran].lebar;
+    const { atas, kanan, bawah, kiri } = marginDipakai(karosel.setup);
+    lapisan.append(h('div', { class: 'garis-margin', style: { left: `${tepi.x + kiri * skala}px`, top: `${tepi.y + atas * skala}px`, width: `${tepi.w - (kiri + kanan) * skala}px`, height: `${tepi.h - (atas + bawah) * skala}px` } }));
+  }
+  const nomorArea = nomorAreaTerpilih();
+  const wadahArea = nomorArea != null && bingkai.querySelector(`[data-area="${nomorArea}"]`);
+  if (wadahArea) {
+    // Same box and same angle as the area, so the outline turns with it.
+    const skala = kotak(bingkai).w / UKURAN[karosel.setup.ukuran].lebar;
+    const tepi = kotak(bingkai);
+    lapisan.append(h('div', { class: 'kotak-pilih kotak-area', style: { left: `${tepi.x + wadahArea.offsetLeft * skala}px`, top: `${tepi.y + wadahArea.offsetTop * skala}px`, width: `${wadahArea.offsetWidth * skala}px`, height: `${wadahArea.offsetHeight * skala}px`, transform: wadahArea.style.transform || null } }));
+  }
+  for (const wadah of bingkai.querySelectorAll('[data-area]')) wadah.addEventListener('click', e => { e.stopPropagation(); pilihArea(Number(wadah.dataset.area)); });
+  if (letakPilihan && elemenBlok(terpilih)) {
+    const r = kotak(elemenBlok(terpilih));
+    const tepi = kotak(bingkai);
+    const { daftarId, posisi, blok } = letakPilihan;
+    lapisan.append(h('div', { class: 'kotak-pilih', style: { left: `${r.x - 5}px`, top: `${r.y - 5}px`, width: `${r.w + 10}px`, height: `${r.h + 10}px` } }),
+      h('div', { class: 'alat', style: { right: `${dasar.width - tepi.x - tepi.w}px`, top: `${tepi.y - 40}px` } },
+        tombolIcon('arrow-up', 'Move up', () => pindahBlok(terpilih, { daftarId, posisi: posisi - 1 }), { disabled: posisi === 0 }), tombolIcon('arrow-down', 'Move down', () => pindahBlok(terpilih, { daftarId, posisi: posisi + 2 }), { disabled: posisi === blok.length - 1 }),
+        tombolIcon('copy', 'Duplicate', () => gandaBlok(terpilih)), tombolIcon('trash', 'Delete', () => hapusBlok(terpilih))));
+  }
+  const bukaPenanda = (penanda, idBagian) => penanda?.addEventListener('click', e => {
+    e.stopPropagation();
+    terpilih = sisipan = layarSetup = null; isSisiKanan = true;
+    segarkan();
+    cari(idBagian).scrollIntoView({ block: 'start' });
+  });
+  bukaPenanda(bingkai.querySelector('.penanda.logo'), 'logo-slide');
+  bukaPenanda(bingkai.querySelector('.penanda.nomor-slide'), 'nomor-slide');
+  for (const nama of Object.keys(PENANDA).filter(isPenandaTeksNama)) bukaPenanda(bingkai.querySelector(`.penanda.${nama}`), `${nama}-slide`);
+  for (const elemen of bingkai.querySelectorAll('[data-blok]')) {
+    const id = elemen.dataset.blok;
+    elemen.draggable = true;
+    elemen.addEventListener('dragstart', e => mulaiSeret(e, { blok: id }));
+    elemen.addEventListener('click', e => { e.stopPropagation(); pilihBlok(id); });
+  }
+  return lapisan;
+}
+function pilihArea(nomor) {
+  terpilih = `z${nomor}`; sisipan = layarSetup = null; isSisiKanan = true;
+  segarkan();
+}
+function pilihBlok(id) {
+  terpilih = id; sisipan = layarSetup = null; isSisiKanan = true;
+  bukaLipatan(id);
+  segarkan();
+  document.querySelector(`[data-field="${id}"] .ketik`)?.focus();
+}
+
+// ---- Layers ----
+const lipatanTertutup = new Set();
+const kunciArea = (slide, daftarId) => `${slide.id}-${daftarId}`;
+function bukaLipatan(id) {
+  const slide = slideAktif();
+  const daftarId = letak(slide, id)?.daftarId;
+  if (!daftarId) return;
+  const induk = isDalamKolom(daftarId) && daftarId.split('.')[0];
+  const zona = slide.zona.indexOf(zonaDari(slide, id));
+  for (const kunci of [daftarId, induk, kunciArea(slide, `z${zona}`)]) lipatanTertutup.delete(kunci);
+}
+function panelLapis() {
+  const slide = slideTampil();
+  if (!slide.zona.length) return [petunjuk('The slide’s elements appear here once it has a layout.')];
+  const lipat = (kunci, nama) => {
+    const isTertutup = lipatanTertutup.has(kunci);
+    return tombolIcon(isTertutup ? 'chevron-right' : 'chevron-down', `${isTertutup ? 'Expand' : 'Collapse'} ${nama}`, () => { if (isTertutup) lipatanTertutup.delete(kunci); else lipatanTertutup.add(kunci); gambarKiri(); }, { class: 'ikon-saja lipat', 'aria-expanded': String(!isTertutup) });
+  };
+  const judulGrup = (kunci, nama, tingkat, daftarId) => h('div', { class: 'lapis grup-lapis', style: { '--tingkat': tingkat }, ...terimaSeret(['widget', 'blok'], () => jatuhkan({ daftarId, posisi: 0 })) }, lipat(kunci, nama), h('span', {}, nama));
+  const baris = (blok, daftarId, posisi, tingkat) => {
+    const nama = cuplikan(blok) || namaBlok(blok);
+    return [
+      h('div', { class: `lapis ${blok.id === terpilih ? 'terpilih' : ''} ${blok.sembunyi ? 'tersembunyi' : ''}`, draggable: String(!coba), style: { '--tingkat': tingkat }, ondragstart: e => mulaiSeret(e, { blok: blok.id }), ...terimaSeret(['widget', 'blok'], e => { const r = e.currentTarget.getBoundingClientRect(); jatuhkan({ daftarId, posisi: posisi + (e.clientY > r.top + r.height / 2 ? 1 : 0) }); }) },
+        blok.kolom ? lipat(blok.id, namaBlok(blok)) : h('span', { class: 'lipat' }),
+        tombol([blok.jenis === 'gambar' && blok.gambar ? h('img', { src: alamatBerkas(blok.gambar), alt: '' }) : gambarIcon(ICON_JENIS[blok.jenis]), h('span', {}, nama)], () => pilihBlok(blok.id), { class: 'pilih-lapis', disabled: Boolean(coba), title: namaBlok(blok), 'aria-current': String(blok.id === terpilih) }),
+        tombolIcon(blok.sembunyi ? 'eye-off' : 'eye', blok.sembunyi ? 'Show' : 'Hide', () => ubah(() => { blok.sembunyi = !blok.sembunyi; }), { class: 'ikon-saja mata', disabled: Boolean(coba) })),
+      blok.kolom && !lipatanTertutup.has(blok.id) && blok.kolom.map((anak, i) => {
+        const id = `${blok.id}.${i}`;
+        return [judulGrup(id, `Column ${i + 1}`, tingkat + 1, id), !lipatanTertutup.has(id) && anak.map((b, n) => baris(b, id, n, tingkat + 2))];
+      }),
+    ];
+  };
+  const barisArea = (z, i) => {
+    const kunci = kunciArea(slide, `z${i}`), nama = namaArea(z, i), isDipilih = nomorAreaTerpilih() === i;
+    return [
+      h('div', { class: `lapis grup-lapis ${isDipilih ? 'terpilih' : ''}`, style: { '--tingkat': 0 }, ...terimaSeret(['widget', 'blok'], () => jatuhkan({ daftarId: `z${i}`, posisi: 0 })) },
+        lipat(kunci, nama), tombol([gambarIcon(z.foto ? 'image' : 'square-dashed'), h('span', {}, nama)], () => pilihArea(i), { class: 'pilih-lapis', disabled: Boolean(coba), 'aria-current': String(isDipilih) })),
+      !lipatanTertutup.has(kunci) && z.blok.map((b, n) => baris(b, `z${i}`, n, 1)),
+    ];
+  };
+  return [h('div', { class: 'pohon' }, slide.zona.map(barisArea))];
+}
+
+// ---- Slide strip ----
+function gambarKecil(slide, i) {
+  const ukuran = UKURAN[karosel.setup.ukuran];
+  const lebar = TINGGI_STRIP_PX * ukuran.lebar / ukuran.tinggi;
+  return slide.layout ? gambarSlide(slide, i, desainAktif(), lebar) : h('div', { class: 'kerangka-kosong kecil', style: { width: `${lebar}px`, height: `${TINGGI_STRIP_PX}px` } }, String(i + 1));
+}
+function gambarStrip() {
+  const strip = cari('strip');
+  const gulir = strip.scrollLeft;
+  strip.replaceChildren(...karosel.slide.map((slide, i) => h('div', { class: 'kartu-slide', 'aria-current': String(i === aktif), draggable: 'true', ondragstart: e => mulaiSeret(e, { slide: i }), ...terimaSeret(['slide'], () => { const asal = diseret.slide; diseret = null; if (asal !== i) pindahSlide(asal, i); else segarkan(); }) },
+    tombol(gambarKecil(i === aktif ? slideTampil() : slide, i), () => bukaSlide(i), { class: 'buka-slide', 'aria-label': `Slide ${i + 1}` }),
+    tombolIcon('ellipsis-vertical', `Slide ${i + 1} menu`, e => bukaMenuSlide(e.currentTarget, i), { class: 'ikon-saja menu-slide' }))),
+  tombol('+ Add slide', tambahSlide, { class: 'tambah' }));
+  strip.querySelectorAll('.bingkai').forEach(pasSlide);
+  strip.scrollLeft = gulir;
+}
+function segarkanKartuAktif() {
+  const wadah = cari('strip').children[aktif]?.querySelector('.buka-slide');
+  if (!wadah) return;
+  const gambar = gambarKecil(slideTampil(), aktif);
+  wadah.replaceChildren(gambar);
+  if (gambar.matches('.bingkai')) pasSlide(gambar);
+}
+function bukaMenu(pemicu, isiMenu) {
+  const menu = cari('menu');
+  menu.replaceChildren(...isiMenu.filter(Boolean).map(entri => { if (entri instanceof Node) return entri; const [nama, kerja, atribut] = entri; return nama ? tombol(nama, () => { menu.hidePopover(); kerja(); }, atribut) : h('hr'); }));
+  menu.showPopover();
+  const r = pemicu.getBoundingClientRect(), m = menu.getBoundingClientRect();
+  gayai(menu, { left: `${Math.max(8, Math.min(r.left, innerWidth - m.width - 8))}px`, top: `${r.bottom + m.height + 8 > innerHeight ? Math.max(8, r.top - m.height - 6) : r.bottom + 6}px` });
+  menu.querySelector('button:not(:disabled)')?.focus();
+}
+const bukaMenuSlide = (pemicu, i) => bukaMenu(pemicu, [
+  ['Duplicate', () => gandaSlide(i)],
+  ['Flip horizontally', () => balikSlide(i, 'datar'), { disabled: !karosel.slide[i].layout }], ['Flip vertically', () => balikSlide(i, 'tegak'), { disabled: !karosel.slide[i].layout }],
+  ['Move left', () => pindahSlide(i, i - 1), { disabled: i === 0 }], ['Move right', () => pindahSlide(i, i + 1), { disabled: i === karosel.slide.length - 1 }],
+  ['Export this slide', () => eksporPng([i]), { disabled: !isSlideSiap(karosel.slide[i]) }],
+  [], ['Delete', () => hapusSlide(i), { disabled: karosel.slide.length === 1 }],
+]);
+
+// ---- Try bar, panel ----
+function gambarBarCoba() {
+  const bar = cari('bar-coba');
+  bar.hidden = !coba;
+  if (!coba) return;
+  const jumlahSisa = coba.slide.simpanan.length;
+  bar.replaceChildren(...[
+    h('span', {}, coba.jenis === 'layout' ? `Trying this layout.${jumlahSisa ? ` ${jumlahSisa} ${jumlahSisa === 1 ? 'piece' : 'pieces'} of content didn’t fit and will be kept aside.` : ''}` : 'Trying this style.'),
+    tombol('Cancel', () => { coba = null; segarkan(); }),
+    coba.jenis === 'layout' ? tombol('Add as new slide', () => pakaiCoba('baru')) : tombol('Apply to all slides', () => pakaiCoba('semua')),
+    tombol('Replace this slide', () => pakaiCoba('ganti'), { class: 'utama' })]);
+}
+const TAB_KIRI = { layout: 'Layouts', tambah: 'Add', lapis: 'Layers' };
+let kiriTerakhir = '', kananTerakhir = '';
+// Redraws one panel and keeps its scroll position while it still shows the same thing.
+function isiPanel(wadah, isi, isSama) {
+  const gulir = isSama ? wadah.scrollTop : 0;
+  lepasGaleri(wadah);
+  wadah.replaceChildren(...[isi].flat(Infinity).filter(Boolean));
+  wadah.scrollTop = gulir;
+}
+function gambarKiri() {
+  const tab = (nama, isDipilih, buka, kelas) => tombol(nama, () => { buka(); sisipan = null; segarkan(); }, { role: 'tab', 'aria-selected': String(isDipilih), class: kelas });
+  cari('tab-kiri').replaceChildren(
+    ...Object.entries(TAB_KIRI).map(([id, nama]) => tab(nama, tabKiri === id && !(isSisiKanan && HP.matches), () => { tabKiri = id; isSisiKanan = false; })),
+    tab('Settings', isSisiKanan && HP.matches, () => { isSisiKanan = true; }, 'tab-setelan'));
+  document.querySelector('main').dataset.sisi = isSisiKanan ? 'kanan' : 'kiri';
+  const sekarang = `${tabKiri}-${aktif}`;
+  isiPanel(cari('isi-kiri'), { layout: panelLayout, tambah: panelTambah, lapis: panelLapis }[tabKiri](), sekarang === kiriTerakhir);
+  kiriTerakhir = sekarang;
+}
+function gambarPanel() {
+  const blok = !layarSetup && !coba && terpilih && letak(slideAktif(), terpilih)?.isi;
+  const area = !layarSetup && !coba && areaTerpilih();
+  const sekarang = `${layarSetup}-${aktif}-${blok?.id}-${area && nomorAreaTerpilih()}`;
+  isiPanel(cari('panel'), layarSetup ? (layarSetup === 'brand' ? panelBrand() : panelSetup()) : blok ? panelElemen(blok) : area ? panelArea(area, nomorAreaTerpilih()) : panelSlide(), sekarang === kananTerakhir);
+  kananTerakhir = sekarang;
+}
+function segarkanAtas() {
+  cari('undo').disabled = !riwayat.length && !coba;
+  cari('redo').disabled = !ulangan.length;
+  cari('setup').setAttribute('aria-pressed', String(Boolean(layarSetup)));
+  segarkanReset();
+  if (cari('simpan-setup')) cari('simpan-setup').hidden = potretSetup() === setupTersimpan;
+  if (document.activeElement !== cari('nama')) cari('nama').value = karosel.nama;
+  document.title = `${karosel.nama} - Geser`;
+}
+function segarkanSlide() { gambarPanggung(); if (tabKiri === 'lapis') gambarKiri(); segarkanKartuAktif(); segarkanAtas(); }
+function segarkan() {
+  // The panel reads sizes from the drawn slide, so the stage comes first.
+  gambarBarCoba(); gambarKiri(); gambarStrip(); gambarPanggung(); gambarPanel(); segarkanAtas();
+}
+function pasangFont() { cari('gaya-font').textContent = semuaFont().map(f => cssFont(f, alamatRagam)).join('\n'); }
+
+// ---- Dialog ----
+function bukaDialog(judul, ...isi) {
+  const dialog = cari('dialog');
+  dialog.replaceChildren(h('div', { class: 'baris judul-panel' }, h('h2', {}, judul), tombolIcon('x', 'Close', () => dialog.close())), ...isi.flat().filter(Boolean));
+  // Keys a previous dialog listened for must not carry over.
+  dialog.onkeydown = null;
+  dialog.classList.remove('dialog-lebar');
+  if (!dialog.open) dialog.showModal();
+  return dialog;
+}
+function tanyaNama(judul, label, awal, sesudah) {
+  const masukan = h('input', { value: awal, 'aria-label': label, maxlength: 80, required: true });
+  const dialog = bukaDialog(judul, h('form', { class: 'grup', onsubmit: e => { e.preventDefault(); const nama = masukan.value.trim(); if (!nama) return; dialog.close(); sesudah(nama); } }, masukan, tombol('Save', null, { type: 'submit', class: 'utama' })));
+  masukan.select();
+}
+function pilihIcon(sesudah) {
+  const kisi = h('div', { class: 'kisi-icon' });
+  const keterangan = h('p');
+  const cariIcon = kata => {
+    const dicari = kata.trim().toLowerCase();
+    const kunci = KAMUS_ICON[dicari] || dicari;
+    const cocok = !kunci ? ICON_SARAN.filter(nama => nama in ICON_LUCIDE) : Object.keys(ICON_LUCIDE).filter(nama => nama.includes(kunci) || ICON_LUCIDE[nama][1].includes(kunci)).sort((a, b) => b.startsWith(kunci) - a.startsWith(kunci));
+    keterangan.textContent = cocok.length ? `${cocok.length} icons${cocok.length > JUMLAH_ICON_TAMPIL ? `, showing the ${JUMLAH_ICON_TAMPIL} best matches` : ''}` : 'No icons found. Try another word.';
+    kisi.replaceChildren(...cocok.slice(0, JUMLAH_ICON_TAMPIL).map(nama => tombolIcon(nama, nama, () => { cari('dialog').close(); sesudah(nama); })));
+  };
+  const masukan = h('input', { type: 'search', placeholder: 'Search icons: calendar, user, money', 'aria-label': 'Search icons', oninput: e => cariIcon(e.target.value) });
+  bukaDialog('Pick an icon', masukan, keterangan, kisi);
+  cariIcon('');
+  masukan.focus();
+}
+// Behaves like Instagram: one slide in view, one step per swipe, arrow or dot.
+function bukaPreview() {
+  const isi = karosel.slide.map((slide, i) => [slide, i]).filter(([slide]) => isSlideSiap(slide));
+  if (!isi.length) return pesan('There are no slides to preview yet.');
+  const ukuran = UKURAN[karosel.setup.ukuran];
+  // Whole pixels, or the scroll position would drift off the slide edges.
+  const isMelebar = ukuran.keluarga === 'landscape';
+  const lebar = Math.floor(Math.min(isMelebar ? LEBAR_PREVIEW_LEBAR_MAKS_PX : LEBAR_PREVIEW_MAKS_PX, innerWidth - 64, (innerHeight - RUANG_PREVIEW_PX) * ukuran.lebar / ukuran.tinggi));
+  const geseran = h('div', { class: 'geseran', style: { width: `${lebar}px` }, tabindex: '0', 'aria-label': 'Swipe through the slides' }, isi.map(([slide, i]) => gambarSlide(slide, i, desainAktif(), lebar, 'akhir')));
+  let tujuan = 0;
+  const nomorTampil = () => Math.round(geseran.scrollLeft / lebar);
+  const pindah = nomor => {
+    tujuan = Math.max(0, Math.min(isi.length - 1, nomor));
+    geseran.scrollTo({ left: tujuan * lebar, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  const sebelum = tombolIcon('chevron-left', 'Previous slide', () => pindah(tujuan - 1), { class: 'ikon-saja arah sebelum' });
+  const sesudah = tombolIcon('chevron-right', 'Next slide', () => pindah(tujuan + 1), { class: 'ikon-saja arah sesudah' });
+  const titik = isi.map((_, n) => tombol('', () => pindah(n), { 'aria-label': `Go to slide ${n + 1}` }));
+  const hitungan = h('p', { class: 'hitungan', role: 'status' });
+  const tandai = nomor => {
+    for (const [panah, isUjung] of [[sebelum, nomor === 0], [sesudah, nomor === isi.length - 1]]) {
+      // A hidden button drops the focus, and with it the arrow keys.
+      if (isUjung && document.activeElement === panah) geseran.focus();
+      panah.hidden = isUjung;
+    }
+    titik.forEach((t, n) => t.setAttribute('aria-current', String(n === nomor)));
+    hitungan.textContent = `${nomor + 1} / ${isi.length}`;
+  };
+  geseran.onscroll = () => tandai(nomorTampil());
+  geseran.onscrollend = () => { tujuan = nomorTampil(); };
+  const dialog = bukaDialog('Preview', h('div', { class: 'jendela-geser' }, geseran, sebelum, sesudah), h('div', { class: 'titik-geser' }, titik), hitungan, h('small', {}, 'Empty elements aren’t shown.'));
+  dialog.classList.toggle('dialog-lebar', isMelebar);
+  dialog.onkeydown = e => {
+    const arah = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!arah) return;
+    e.preventDefault();
+    pindah(tujuan + arah);
+  };
+  geseran.querySelectorAll('.bingkai').forEach(pasSlide);
+  geseran.scrollLeft = 0;
+  tandai(0);
+  geseran.focus();
+}
+
+// ---- Save, open, export ----
+function tulisStatus(isi, isGagal = false) { cari('status').textContent = isi; cari('status').classList.toggle('gagal', isGagal); }
+function jadwalkanSimpan() {
+  tulisStatus('Saving...');
+  clearTimeout(jedaSimpan);
+  jedaSimpan = setTimeout(simpanSekarang, JEDA_SIMPAN_MS);
+}
+async function simpanSekarang() {
+  clearTimeout(jedaSimpan);
+  jedaSimpan = null;
+  if (!isPegangData) return;
+  karosel.diubah = Date.now();
+  try {
+    await Promise.all([tulisDb('desain', karosel.id, bungkusDesain(karosel, pustaka)), tulisDb('pustaka', 'pustaka', pustaka), tulisDb('pustaka', 'terakhir', karosel.id)]);
+    if (!jedaSimpan) tulisStatus('Saved on this computer');
+  } catch (galat) {
+    console.error(galat);
+    tulisStatus('Not saved. Save it as a file for now.', true);
+  }
+}
+async function bukaKarosel(baru) {
+  await lengkapiLogo(pustaka.brand);
+  gantiKarosel(baru);
+  pasangFont();
+  segarkan();
+  await simpanSekarang();
+}
+async function mulaiBaru() { await simpanSekarang(); await bukaKarosel(karoselBaru(setupUntukBaru(karosel.setup))); }
+const bukaFile = () => pilihFile('.geser,application/json', false, async ([file]) => {
+  const isi = periksaFile(await file.text());
+  await simpanSekarang();
+  for (const [id, alamat] of Object.entries(isi.berkas || {})) await tambahBerkas(await (await fetch(alamat)).blob(), id);
+  const { karosel: masuk, brandSalinan } = gabungBungkus(isi, false);
+  // The design with this id may have changed here since, so the file opens as a copy.
+  const isUdahAda = (await kunciDb('desain')).includes(masuk.id);
+  await bukaKarosel(isUdahAda ? { ...masuk, id: idBaru() } : masuk);
+  pesan(brandSalinan ? `Opened. The brand in the file differs from yours, so it was added as "${brandSalinan.nama}".` : `${karosel.nama} opened.`);
+});
+const namaBerkas = nama => nama.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'geser';
+async function simpanSebagai() {
+  if (!window.showSaveFilePicker) return tanyaNama('Save as', 'File name', karosel.nama, async nama => { setelNama(nama); unduh(await buatFile(karosel, pustaka), `${namaBerkas(nama)}.geser`); pesan('The file is in your Downloads folder.'); });
+  try {
+    const tujuan = await showSaveFilePicker({ suggestedName: `${namaBerkas(karosel.nama)}.geser`, types: [{ description: 'Geser design', accept: { 'application/json': ['.geser'] } }] });
+    const tulis = await tujuan.createWritable();
+    await tulis.write(await buatFile(karosel, pustaka));
+    await tulis.close();
+    setelNama(tujuan.name.replace(/\.geser$/, ''));
+    pesan(`Saved as ${tujuan.name}.`);
+  } catch (galat) { if (galat.name !== 'AbortError') pesan(`Couldn’t save: ${galat.message}`); }
+}
+function setelNama(nama) { catat('nama'); karosel.nama = nama; segarkanAtas(); }
+
+async function bukaDaftarDesain() {
+  await simpanSekarang();
+  const desain = (await semuaDb('desain')).sort((a, b) => b.karosel.diubah - a.karosel.diubah);
+  const tanggal = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
+  bukaDialog('My designs', h('p', {}, 'Stored in this browser, on this computer. For a backup, use Save as .geser.'), h('div', { class: 'daftar-desain' }, desain.map(bungkus => {
+    const { karosel: k } = bungkus;
+    const isIni = k.id === karosel.id;
+    return h('div', { class: 'baris' },
+      tombol([h('strong', {}, k.nama), h('small', {}, `${k.slide.length} ${k.slide.length === 1 ? 'slide' : 'slides'}, ${isIni ? 'open now' : tanggal.format(k.diubah)}`)], () => { cari('dialog').close(); if (!isIni) bukaKarosel(gabungBungkus(bungkus, true).karosel); }, { class: 'buka-desain' }),
+      tombolIcon('trash', `Delete ${k.nama}`, () => konfirmasiHapusDesain(k), { disabled: isIni, title: isIni ? 'The open design can’t be deleted' : null }));
+  })));
+}
+const konfirmasiHapusDesain = k => bukaDialog(`Delete "${k.nama}"?`, h('p', {}, 'This can’t be undone.'), h('div', { class: 'baris' }, tombol('Cancel', bukaDaftarDesain), tombol('Delete design', async () => { await hapusDb('desain', k.id); bukaDaftarDesain(); }, { class: 'utama' })));
+
+// Kept outside the design storage, because the page needs it before that opens.
+const KUNCI_TEMA = 'geser-tema';
+function pasangTema(tema) { localStorage.setItem(KUNCI_TEMA, tema); document.documentElement.dataset.tema = tema; }
+const bukaMenuFile = pemicu => bukaMenu(pemicu, [
+  ['New', mulaiBaru], ['My designs', bukaDaftarDesain], [], ['Open .geser file', bukaFile], ['Save as .geser', simpanSebagai], [],
+  pilihan('Theme', { system: 'System', light: 'Light', dark: 'Dark' }, document.documentElement.dataset.tema, tema => { pasangTema(tema); cari('menu').hidePopover(); }),
+  h('small', { class: 'versi' }, `Geser ${VERSI_APLIKASI}`),
+]);
+function bukaMenuExport(pemicu) {
+  const siap = karosel.slide.flatMap((s, i) => isSlideSiap(s) ? [i] : []);
+  bukaMenu(pemicu, [['This slide as PNG', () => eksporPng([aktif]), { disabled: !isSlideSiap(slideAktif()) }], [`All slides (${siap.length} PNG in a ZIP)`, () => eksporPng(siap), { disabled: !siap.length }]]);
+}
+const jumlahKosong = slide => semuaBlok(slide).filter(b => !b.sembunyi && !isTerisi(b)).length;
+function eksporPng(nomorSlide) {
+  coba = null;
+  const kosong = nomorSlide.filter(i => jumlahKosong(karosel.slide[i]));
+  if (!kosong.length) return jalankanEkspor(nomorSlide);
+  bukaDialog('Some elements are empty', h('p', {}, `Slide ${kosong.map(i => i + 1).join(', ')} still has empty elements. Sample text won’t be in the image, and empty photos become plain boxes.`),
+    h('div', { class: 'baris' }, tombol('Fill them in', () => { cari('dialog').close(); bukaSlide(kosong[0]); }), tombol('Export anyway', () => { cari('dialog').close(); jalankanEkspor(nomorSlide); }, { class: 'utama' })));
+}
+async function jalankanEkspor(nomorSlide) {
+  cari('export').disabled = true;
+  const desain = desainAktif(), nama = namaBerkas(karosel.nama);
+  try {
+    const gambar = [];
+    for (const [urutan, i] of nomorSlide.entries()) {
+      pesan(`Creating image ${urutan + 1} of ${nomorSlide.length}...`);
+      gambar.push({ name: `${nama}-${String(i + 1).padStart(2, '0')}.png`, blob: await gambarPng(karosel.slide[i], i, desain) });
+    }
+    if (gambar.length === 1) unduh(gambar[0].blob, gambar[0].name);
+    else unduh(createZip(await Promise.all(gambar.map(async g => ({ name: g.name, bytes: new Uint8Array(await g.blob.arrayBuffer()) })))), `${nama}.zip`);
+    pesan(gambar.length === 1 ? 'The PNG is in your Downloads folder.' : `${gambar.length} PNGs are in your Downloads folder.`);
+  } catch (galat) { console.error(galat); pesan(`Export failed: ${galat.message}`); } finally { cari('export').disabled = false; }
+}
+
+// ---- Buttons and startup ----
+cari('file').append(gambarIcon('menu'));
+cari('undo').append(gambarIcon('undo-2'));
+cari('redo').append(gambarIcon('redo-2'));
+cari('undo').onclick = undo;
+cari('redo').onclick = redo;
+cari('file').onclick = e => bukaMenuFile(e.currentTarget);
+cari('export').onclick = e => bukaMenuExport(e.currentTarget);
+cari('preview').onclick = bukaPreview;
+cari('setup').onclick = () => layarSetup ? tutupSetup() : bukaSetup();
+cari('nama').oninput = e => { if (e.target.value.trim()) setelNama(e.target.value); };
+cari('nama').onblur = segarkanAtas;
+cari('panggung').onclick = e => { if (!e.target.closest('#lapisan') && (terpilih || sisipan)) { terpilih = sisipan = null; segarkan(); } };
+cari('pilih-file').onchange = e => terimaFile([...e.target.files]);
+
+document.addEventListener('keydown', e => {
+  if (cari('dialog').open || !isPegangData) return;
+  const isMengetik = e.target.closest('input, select, [contenteditable]');
+  const tombolDitekan = e.key.toLowerCase();
+  if (e.ctrlKey || e.metaKey) {
+    const kerja = { z: e.shiftKey ? redo : undo, y: redo, s: simpanSebagai, d: terpilih && !areaTerpilih() && !isMengetik ? () => gandaBlok(terpilih) : null }[tombolDitekan];
+    if (!kerja) return;
+    e.preventDefault();
+    const isDiKetikan = e.target.closest('.ketik');
+    kerja();
+    if (isDiKetikan && [undo, redo].includes(kerja)) document.querySelector(`[data-field="${terpilih}"] .ketik`)?.focus();
+    return;
+  }
+  if (isMengetik) return;
+  if (e.key === 'Delete' && terpilih && !coba) areaTerpilih() ? hapusArea(nomorAreaTerpilih()) : hapusBlok(terpilih);
+  if (e.key === 'Escape' && (terpilih || sisipan || coba)) {
+    // Out one level at a time: element, then its area, then nothing.
+    const slide = slideAktif();
+    const nomor = terpilih && !coba && !areaTerpilih() ? slide.zona.indexOf(zonaDari(slide, terpilih)) : -1;
+    terpilih = nomor < 0 ? null : `z${nomor}`;
+    sisipan = coba = null;
+    segarkan();
+  }
+  if (e.key === 'ArrowRight' && aktif < karosel.slide.length - 1) bukaSlide(aktif + 1);
+  if (e.key === 'ArrowLeft' && aktif > 0) bukaSlide(aktif - 1);
+});
+addEventListener('resize', () => isPegangData && gambarPanggung());
+for (const lebar of [HP, PANEL_SEMPIT]) lebar.addEventListener('change', () => isPegangData && segarkan());
+document.addEventListener('visibilitychange', () => { if (document.hidden && jedaSimpan) simpanSekarang(); });
+addEventListener('pagehide', () => { if (jedaSimpan) simpanSekarang(); });
+
+// Two tabs saving at once would overwrite each other, so only one may hold the storage.
+function kunciTab(isRebut) {
+  return new Promise((selesai, gagal) => {
+    navigator.locks.request('geser', isRebut ? { steal: true } : { ifAvailable: true }, kunci => {
+      selesai(Boolean(kunci));
+      return kunci && new Promise(() => {});
+    }).catch(galat => {
+      if (galat.name !== 'AbortError') return gagal(galat);
+      isPegangData = false;
+      layarPenuh('Geser is now in use in another tab', 'Use it here', () => location.reload());
+    });
+  });
+}
+function layarPenuh(isi, namaTombol, kerja) {
+  document.body.classList.add('terkunci');
+  cari('layar-penuh').replaceChildren(h('p', {}, isi), tombol(namaTombol, kerja, { class: 'utama' }));
+  cari('layar-penuh').hidden = false;
+}
+async function mulai(isRebut = false) {
+  if (!await kunciTab(isRebut)) return layarPenuh('Geser is already open in another tab.', 'Use it here', () => mulai(true));
+  document.body.classList.remove('terkunci');
+  cari('layar-penuh').hidden = true;
+  await bukaDb();
+  navigator.storage?.persist?.();
+  await muatBerkas();
+  pustaka = { ...pustaka, ...await bacaDb('pustaka', 'pustaka') };
+  karosel.setup.brand = brandAktif().id;
+  const terakhir = await bacaDb('pustaka', 'terakhir');
+  const bungkus = terakhir && await bacaDb('desain', terakhir);
+  if (bungkus) gantiKarosel(gabungBungkus(bungkus, true).karosel);
+  await lengkapiLogo(pustaka.brand);
+  isPegangData = true;
+  tulisStatus(bungkus ? 'Saved on this computer' : 'Saves automatically on this computer');
+  pasangFont();
+  await Promise.all(Object.values(brandAktif().font).map(id => document.fonts.load(`16px ${keluargaFont(cariFont(id))}`)));
+  segarkan();
+}
+document.fonts.addEventListener('loadingdone', () => isPegangData && gambarPanggung());
+mulai().catch(galat => { console.error(galat); layarPenuh(`Geser couldn’t start: ${galat.message}`, 'Try again', () => location.reload()); });

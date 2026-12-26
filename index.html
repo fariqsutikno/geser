@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geser</title>
+<meta name="color-scheme" content="light dark">
+<script>document.documentElement.dataset.tema = localStorage.getItem('geser-tema') || 'system';</script>
+<link rel="icon" href="assets/ikon.svg">
+<link rel="stylesheet" href="css/slide.css">
+<link rel="stylesheet" href="css/editor.css">
+<style id="gaya-font"></style>
+<noscript>Geser needs JavaScript.</noscript>
+<header>
+  <button id="file" class="ikon-saja" aria-haspopup="true" aria-label="Menu" title="Menu"></button>
+  <input id="nama" aria-label="Design name" maxlength="80">
+  <span id="status" role="status"></span>
+  <nav>
+    <button id="undo" class="ikon-saja" aria-label="Undo" title="Undo (Ctrl+Z)"></button>
+    <button id="redo" class="ikon-saja" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"></button>
+    <button id="setup">Setup</button>
+    <button id="preview">Preview</button>
+    <button id="export" class="utama" aria-haspopup="true">Export</button>
+  </nav>
+</header>
+<main>
+  <aside id="kiri" aria-label="Layouts, add and layers">
+    <div id="tab-kiri" role="tablist"></div>
+    <div id="isi-kiri"></div>
+  </aside>
+  <section class="kerja" aria-label="Current slide">
+    <div id="peringatan" hidden>Too much text for this layout. Shorten it, or try another layout.</div>
+    <div id="panggung"></div>
+    <div id="bar-coba" hidden></div>
+    <div id="strip" aria-label="All slides"></div>
+  </section>
+  <aside id="panel" aria-label="Settings"></aside>
+</main>
+<div id="menu" popover></div>
+<dialog id="dialog"></dialog>
+<div id="layar-penuh" hidden></div>
+<div id="pesan" role="status" hidden></div>
+<input id="pilih-file" type="file" hidden>
+<script src="js/icon.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/teks.js"></script>
+<script src="js/slide.js"></script>
+<script src="js/grafik.js"></script>
+<script src="js/elemen.js"></script>
+<script src="js/simpan.js"></script>
+<script src="js/designmd.js"></script>
+<script src="js/prompt.js"></script>
+<script src="js/zip.js"></script>
+<script src="js/ekspor.js"></script>
+<script src="js/keadaan.js"></script>
+<script src="js/panel.js"></script>
+<script src="js/panel-elemen.js"></script>
+<script src="js/panel-ai.js"></script>
+<script src="js/editor.js"></script>
+</html>
