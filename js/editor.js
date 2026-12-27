@@ -186,7 +186,7 @@ function panelLapis() {
     ];
   };
   return [
-    tombol([gambarIcon('sparkles'), 'Tidy with AI'], bukaAiRapi, { class: 'berikon', disabled: Boolean(coba) || !isiUntukAi(slide).length, title: 'Keep the text on this slide and get a better layout for it' }),
+    tombol([gambarIcon('sparkles'), 'Tidy with AI'], () => bukaAiRapi(), { class: 'berikon', disabled: Boolean(coba) || !karosel.slide.some(s => isiUntukAi(s).length), title: 'Keep your text and get a better layout for it' }),
     h('div', { class: 'pohon' }, slide.zona.map(barisArea)),
   ];
 }

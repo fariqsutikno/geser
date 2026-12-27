@@ -9,7 +9,7 @@ const kode = DIPAKAI.map(nama => readFileSync(join(AKAR, 'js', nama), 'utf8')).j
   + readFileSync(join(AKAR, 'js', 'keadaan.js'), 'utf8').replaceAll("'use strict';", '');
 const geser = new Function('segarkan', 'jadwalkanSimpan', 'pesan', 'pasangFont', `${kode}
   return { LATAR_PUCAT, hexLatar, warnaPermukaan, kontras, susunPromptLayout, susunPromptGaya, bacaLayoutAi, ambilDesignMd, CONTOH_LAYOUT_AI, CONTOH_GAYA_AI, tinggiEfektif, rataDipakai, tulisDesignMd, bacaDesignMd, BRAND_AWAL, LOGO_LAYOUT, penandaSlide, ikutMargin, marginDipakai, pxPeran, pxTeks, judulDariPeran, angkaPoin, nomorSorot, LAYOUT, PERAN, ICON_LUCIDE, KELOMPOK, dariMarkah, ubahRentang, isRentangBersifat, tekankanRentang, teksPolos, terapkanLayout, slideBaru, semuaBlok, semuaDaftar, periksaFile, bungkusDesain,
-    susunPromptRapi, cekKataSama, susunSlideRapi, bagiLebarKolom, setelGaya, isGayaBeda, resetGaya, isKolomBeda, resetKolom, ubah, undo, redo, tambahBlok, pindahBlok, simpanJadiLayout, pilihLayout, pakaiCoba, gabungBungkus, balikSlide, cerminJarak, cerminKotak, cerminPosisi, cerminRata, cerminTegak, kisiBulan, hariSepekan, tagLayout, isCariCocok, rapikanTag, CONTOH_BLOK_AI, isElemenSah, dariMarkah, latarDipakai, penandaTeks, hapusArea, gandaArea, pindahArea, UKURAN, LAYOUT_KOSONG, TIDAK_MUAT, cocokUkuran, isSlideSiap, keluargaKhusus, karoselBaru, setupUntukBaru, isPenandaAktif, pasangPenanda, lepasPenanda, cerminSudut, jarakHurufDipakai, keadaan: () => ({ karosel, pustaka, aktif, coba, riwayat }) };`)(() => {}, () => {}, () => {}, () => {});
+    susunPromptRapi, susunPromptRapiSemua, bacaLayoutAiSemua, cekKataSama, susunSlideRapi, bagiLebarKolom, setelGaya, isGayaBeda, resetGaya, isKolomBeda, resetKolom, ubah, undo, redo, tambahBlok, pindahBlok, simpanJadiLayout, pilihLayout, pakaiCoba, gabungBungkus, balikSlide, cerminJarak, cerminKotak, cerminPosisi, cerminRata, cerminTegak, kisiBulan, hariSepekan, tagLayout, isCariCocok, rapikanTag, CONTOH_BLOK_AI, isElemenSah, dariMarkah, latarDipakai, penandaTeks, hapusArea, gandaArea, pindahArea, UKURAN, LAYOUT_KOSONG, TIDAK_MUAT, cocokUkuran, isSlideSiap, keluargaKhusus, karoselBaru, setupUntukBaru, isPenandaAktif, pasangPenanda, lepasPenanda, cerminSudut, jarakHurufDipakai, keadaan: () => ({ karosel, pustaka, aktif, coba, riwayat }) };`)(() => {}, () => {}, () => {}, () => {});
 const layout = id => geser.LAYOUT.find(l => l.id === id);
 
 // Rich text
@@ -323,6 +323,14 @@ geser.cekKataSama(slideTulis, kolomAi);
 assert.deepEqual(geser.susunSlideRapi(slideTulis, kolomAi).zona[0].blok[0].lebarKolom, [60, 40]);
 
 assert.deepEqual(geser.bacaLayoutAi(JSON.stringify({ name: 'x', advice: 'One paragraph.', areas: [{ inset: '0' }] })).saran, ['One paragraph.']);
+
+// Tidy all slides: one prompt, one answer, each layout read like a single one
+const promptSemua = geser.susunPromptRapiSemua('', [slideTulis, slideTulis]);
+assert(promptSemua.includes('Slide 2:') && promptSemua.includes('"slides"'));
+const duaTata = geser.bacaLayoutAiSemua(JSON.stringify({ slides: [{ name: 'a', areas: [{ inset: '0' }] }, { name: 'b', areas: [] }] }), 2);
+assert.equal(duaTata[0]().nama, 'a');
+assert.throws(() => duaTata[1](), /areas/);
+assert.throws(() => geser.bacaLayoutAiSemua('{"slides":[]}', 2), /expected 2 layouts/);
 
 // New AI fields, and the block examples in the prompt
 const jawabanBaru = geser.bacaLayoutAi(JSON.stringify({ name: 'All new', areas: [{ inset: 'var(--atas) 96px var(--bawah) 96px', blocks: geser.CONTOH_BLOK_AI }], tags: ['Giveaway'] }));

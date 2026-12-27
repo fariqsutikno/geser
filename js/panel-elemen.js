@@ -239,7 +239,7 @@ function bagianPenandaSlide(slide) {
   const ada = Object.keys(PENANDA).filter(nama => isPenandaAktif(setup, nama) || isDitambahDiSlide(slide, nama));
   const lainnya = Object.keys(PENANDA).filter(nama => !ada.includes(nama));
   const tambah = lainnya.length > 0 && tombolIcon('plus', 'Add to this slide only', e => bukaMenu(e.currentTarget, lainnya.map(nama => [PENANDA[nama].nama, () => tambahDiSlide(slide, nama)])), { class: 'ikon-saja kecil' });
-  return h('section', { class: `bagian ${ada.length ? '' : 'tertutup'}` }, h('div', { class: 'kepala-bagian' }, h('h3', {}, 'On this slide'), tambah), ada.map(nama => barisPenandaSlide(slide, nama)));
+  return h('section', { class: `bagian ${ada.length ? '' : 'tertutup'}` }, h('div', { class: 'kepala-bagian' }, h('h3', {}, 'Logo, number & handle'), tambah), ada.map(nama => barisPenandaSlide(slide, nama)));
 }
 function barisPenandaSlide(slide, nama) {
   const { setup } = karosel;

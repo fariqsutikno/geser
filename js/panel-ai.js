@@ -10,8 +10,9 @@ const IDE_GAYA = ['Calm earthy colors for a gardening account', 'Bold red and wh
 const JUMLAH_TEKS_AI = { bebas: 'Any', sedikit: '1 to 3', sedang: '4 to 6', banyak: '7 or more' };
 const PADAT_AI = { bebas: 'Any', lega: 'Airy, a few words', sedang: 'Balanced', padat: 'Dense, a lot to read' };
 
-function bukaDialogAi({ judul, ide, contohKeinginan, isian = [], labelTambah = 'Add', susunPrompt, periksa, tambah }) {
+function bukaDialogAi({ judul, ide, contohKeinginan, isian = [], labelTambah = 'Add', susunPrompt, periksa, tambah, pilihCakupan, keinginanAwal = '' }) {
   const keinginan = h('textarea', { rows: 4, placeholder: contohKeinginan, 'aria-label': 'What you want' });
+  keinginan.value = keinginanAwal;
   const jawaban = h('textarea', { rows: 8, 'aria-label': 'The AI’s answer', placeholder: 'Paste the AI’s whole answer here' });
   const pratinjauPrompt = h('textarea', { rows: 8, readonly: true, 'aria-label': 'Prompt' });
   const keterangan = h('p', { role: 'status', class: 'petunjuk' });
@@ -56,6 +57,7 @@ function bukaDialogAi({ judul, ide, contohKeinginan, isian = [], labelTambah = '
   const lipatan = h('details', { ontoggle: segarkanPrompt }, h('summary', {}, 'See the prompt'), pratinjauPrompt);
   const langkah = (nomor, namaLangkah, ...isi) => h('section', { class: 'langkah-ai' }, h('h3', {}, h('span', {}, String(nomor)), namaLangkah), isi);
   const dialog = bukaDialog(judul,
+    pilihCakupan?.(() => keinginan.value),
     h('p', {}, 'Geser has no AI inside and sends nothing anywhere. You copy a prompt, paste it into any AI chat you like, and bring the answer back.'),
     langkah(1, 'Describe it',
       keinginan,
@@ -72,6 +74,7 @@ function bukaDialogAi({ judul, ide, contohKeinginan, isian = [], labelTambah = '
 }
 
 // A layout can pass every check and still put an area off the slide or overflow its text, so draw it once.
+const JARAK_KARTU_PX = 40;
 function isSlideTergambar(slide) {
   const { lebar } = UKURAN[karosel.setup.ukuran];
   const bingkai = gambarSlide(slide, 0, desainAktif(), lebar, 'contoh');
@@ -87,14 +90,28 @@ function isSlideTergambar(slide) {
   ruang.remove();
   return isAreaTampak && !isAdaTabrakan && bingkai.dataset.muat === 'true';
 }
-// Areas with something in them must not cover each other. A card counts with its whole box, plain text only where it is.
-// Empty color blocks and photos are backgrounds, so text may sit on them.
+// The AI can't know how tall a title renders, so a card placed under a header is moved to where the header really ends.
+function letakkanKartuDiBawahJudul(slide) {
+  const [judul, kartu] = slide.zona;
+  if (slide.zona.length !== 2 || !kartu.latar || !/ auto \S+$/.test(judul.inset) || !/^\d+px /.test(kartu.inset)) return;
+  const bingkai = gambarSlide(slide, 0, desainAktif(), UKURAN[karosel.setup.ukuran].lebar, 'contoh');
+  const ruang = h('div', { class: 'ruang-ekspor' }, bingkai);
+  document.body.append(ruang);
+  const bawahJudul = bingkai.querySelector('.zona').firstElementChild.getBoundingClientRect().bottom - bingkai.getBoundingClientRect().top;
+  ruang.remove();
+  kartu.inset = kartu.inset.replace(/^\d+px/, `${Math.ceil(bawahJudul + JARAK_KARTU_PX)}px`);
+}
+
+// Words must never be covered. A card drawn over another card's empty edge is fine, so cards can be stacked like paper.
+// Plain text must stay clear of cards. Empty color blocks and photos are backgrounds, so text may sit on them.
 function isAreaBertabrakan(bingkai) {
-  const kotak = [...bingkai.querySelectorAll('.zona:not(.zona-foto)')]
+  const area = [...bingkai.querySelectorAll('.zona:not(.zona-foto)')]
     .filter(wadah => wadah.firstElementChild.childElementCount)
-    .map(wadah => (wadah.dataset.latar ? wadah : wadah.firstElementChild).getBoundingClientRect());
-  return kotak.some((a, i) => kotak.slice(i + 1).some(b =>
-    Math.min(a.right, b.right) - Math.max(a.left, b.left) > TOLERANSI_TABRAKAN_PX && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > TOLERANSI_TABRAKAN_PX));
+    .map(wadah => ({ isKartu: Boolean(wadah.dataset.latar), kotak: wadah.getBoundingClientRect(), isi: wadah.firstElementChild.getBoundingClientRect() }));
+  const isBersinggungan = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > TOLERANSI_TABRAKAN_PX && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > TOLERANSI_TABRAKAN_PX;
+  // Later areas are drawn on top, so only they can cover.
+  return area.some((bawah, i) => area.slice(i + 1).some(atas =>
+    isBersinggungan(bawah.isKartu && !atas.isKartu ? bawah.kotak : bawah.isi, atas.isKartu ? atas.kotak : atas.isi)));
 }
 function pratinjauSlide(slide, desain) {
   const bingkai = gambarSlide(slide, 0, desain, LEBAR_PRATINJAU_AI, 'contoh');
@@ -130,19 +147,52 @@ function bukaAiLayout() {
 
 const IDE_RAPI = ['Make the main point stand out more', 'Put side notes in a small box', 'Add one icon'];
 
-function bukaAiRapi() {
+function rapikanDenganTata(slide, tata) {
+  cekKataSama(slide, tata);
+  const rapi = susunSlideRapi(slide, tata);
+  letakkanKartuDiBawahJudul(rapi);
+  if (!isSlideTergambar(rapi)) throw new Error('Areas overlap or the text doesn’t fit. Tell the AI: “the areas overlap, stack the text in one area”, then paste again.');
+  return { rapi };
+}
+
+function bukaAiRapiSatu(pilihan) {
   const slide = slideAktif();
   bukaDialogAi({
-    judul: 'Tidy this slide with AI', ide: IDE_RAPI, contohKeinginan: 'Optional: what should stand out. You can leave this empty.', labelTambah: 'Use on this slide',
+    ...pilihan, judul: 'Tidy with AI', ide: IDE_RAPI, contohKeinginan: 'Optional: what should stand out. You can leave this empty.', labelTambah: 'Use on this slide',
     susunPrompt: keinginan => susunPromptRapi(keinginan, slide, { ukuran: karosel.setup.ukuran }),
     periksa(teksJawaban) {
       const tata = bacaLayoutAi(teksJawaban);
-      cekKataSama(slide, tata);
-      const rapi = susunSlideRapi(slide, tata);
-      if (!isSlideTergambar(rapi)) throw new Error('Areas overlap or the text doesn’t fit. Tell the AI: “the areas overlap, stack the text in one area”, then paste again.');
+      const { rapi } = rapikanDenganTata(slide, tata);
       return { rapi, pratinjau: [pratinjauSlide(rapi, desainAktif()), h('ul', { class: 'petunjuk' }, (tata.saran || []).map(s => h('li', {}, s)))] };
     },
     tambah({ rapi }) { ubah(() => { karosel.slide[aktif] = rapi; terpilih = sisipan = coba = null; }); },
+  });
+}
+
+const CAKUPAN_RAPI = { ini: 'This slide', semua: 'All slides' };
+// Switching reopens the dialog for the other scope and keeps what was typed. A slide without text offers no choice.
+function bukaAiRapi(cakupan = isiUntukAi(slideAktif()).length ? 'ini' : 'semua', keinginanAwal = '') {
+  const pilihCakupan = bacaKeinginan => isiUntukAi(slideAktif()).length > 0
+    && ruas('Which slides', CAKUPAN_RAPI, cakupan, baru => bukaAiRapi(baru, bacaKeinginan()));
+  (cakupan === 'semua' ? bukaAiRapiSemua : bukaAiRapiSatu)({ pilihCakupan, keinginanAwal });
+}
+
+function bukaAiRapiSemua(pilihan) {
+  const sasaran = karosel.slide.map((slide, i) => ({ slide, i })).filter(({ slide }) => isiUntukAi(slide).length);
+  bukaDialogAi({
+    ...pilihan, judul: 'Tidy with AI', ide: IDE_RAPI, contohKeinginan: 'Optional: what should stand out. You can leave this empty.', labelTambah: 'Use on all ready slides',
+    susunPrompt: keinginan => susunPromptRapiSemua(keinginan, sasaran.map(s => s.slide), { ukuran: karosel.setup.ukuran }),
+    periksa(teksJawaban) {
+      const siap = [], gagal = [];
+      // One bad slide must not throw away the others, so each is checked on its own.
+      bacaLayoutAiSemua(teksJawaban, sasaran.length).forEach((baca, n) => {
+        const { slide, i } = sasaran[n];
+        try { siap.push({ i, ...rapikanDenganTata(slide, baca()) }); } catch (salah) { gagal.push(`Slide ${i + 1} stays as it is: ${salah.message}`); }
+      });
+      if (!siap.length) throw new Error(gagal.join(' '));
+      return { siap, pratinjau: [...siap.map(({ rapi, i }) => h('figure', {}, pratinjauSlide(rapi, desainAktif()), h('figcaption', { class: 'petunjuk' }, `Slide ${i + 1}`))), h('ul', { class: 'galat' }, gagal.map(g => h('li', {}, g)))] };
+    },
+    tambah({ siap }) { ubah(() => { for (const { i, rapi } of siap) karosel.slide[i] = rapi; terpilih = sisipan = coba = null; }); },
   });
 }
 

@@ -9,6 +9,8 @@ const PANEL_SEMPIT = matchMedia('(min-width: 821px) and (max-width: 1080px)');
 const SUSUT_GALERI = 0.8;
 const lebarGaleri = lebar => Math.round(PANEL_SEMPIT.matches ? lebar * SUSUT_GALERI : lebar);
 const JUMLAH_ICON_TAMPIL = 90;
+// Past this the slider is too coarse to aim with; the H field still takes larger sizes.
+const MAKS_GESERAN_ICON_PX = 600;
 const NAMA_JENIS = { tabel: 'Table', linimasa: 'Timeline', kalender: 'Calendar', gambar: 'Image', daftar: 'List', grafik: 'Chart', kolom: 'Columns', garis: 'Line', ruang: 'Space', tombol: 'Button', icon: 'Icon', logo: 'Logo' };
 const ICON_JENIS = { teks: 'type', tabel: 'table', linimasa: 'git-commit-vertical', kalender: 'calendar-days', gambar: 'image', daftar: 'list', grafik: 'chart-column', kolom: 'columns-2', garis: 'minus', ruang: 'move-vertical', tombol: 'rectangle-horizontal', icon: 'face-slightly-smiling', logo: 'badge' };
 const WARNA_TEKS_NAMA = { kuat: 'Strong', aksen: 'Accent', redup: 'Muted', terang: 'Light', netral: 'Neutral', gelap: 'Dark', variasi: 'Second dark' };
@@ -616,8 +618,12 @@ function panelElemen(blok) {
     // Icons and logos are sized by their height.
     return bidang('H', 'Height', Math.round(pxDasarBlok(blok, gaya, brand) * naikanBlok(blok)), { batas: BATAS_HURUF_PX }, px => pasang({ px, ukuran: 0 }));
   };
+  // The redraw waits for `change`, so the slider being dragged isn't replaced under the pointer.
+  const geseranUkuranIcon = () => h('label', { class: 'geseran-nilai' }, h('span', {}, 'Icon size'),
+    h('input', { type: 'range', min: BATAS_HURUF_PX[0], max: MAKS_GESERAN_ICON_PX, value: Math.round(pxDasarBlok(blok, gaya, brand) * naikanBlok(blok)), oninput: e => { catat(kunci('ukuran-icon')); pasang({ px: Number(e.target.value), ukuran: 0 }); segarkanSlide(); }, onchange: () => segarkan() }));
   const bagianUkuran = !isFotoZona && bagianSifat('Size', SIFAT_UKURAN_ELEMEN,
     h('div', { class: 'dua-kolom' }, bidangLebar, bidangTinggi()),
+    blok.jenis === 'icon' && geseranUkuranIcon(),
     isBertinggiMin && blok.tinggiMin && ruas('Content inside the height', RUAS_TEGAK_ISI, cerminTegak(blok.tegakIsi || 'awal', slide.balik), t => setel({ tegakIsi: cerminTegak(t, slide.balik) })),
     h('div', { class: 'dua-kolom' }, bidang('move-down', 'Space below', Math.round(Math.max(0, JARAK_BAWAH_PX + (blok.jarakBawah || 0) * SATUAN.jarakPx)), { batas: BATAS_CELAH_PX, petunjuk: 'Space below, in px. It pushes what is under it' }, px => pasang({ jarakBawah: ((px ?? JARAK_BAWAH_PX) - JARAK_BAWAH_PX) / SATUAN.jarakPx }))));
 
@@ -716,6 +722,8 @@ function panelSlide() {
   return [
     kepala,
     bagianGaya('Color', ['latar'], galeri(SEMUA_LATAR, gaya.latar || slide.latarLayout, latar => ({ latar }), latar => cobaGaya({ latar }))),
+    tambahan({ judul: 'Background gradient', isAda: Boolean(gaya.gradasi), tambah: () => resetGayaSlide(slide, { gradasi: 'turun' }), hapus: () => resetGayaSlide(slide, { gradasi: null }) },
+      gaya.gradasi && galeri(Object.fromEntries(Object.entries(GRADASI_LATAR).map(([id, [nama]]) => [id, nama])), gaya.gradasi, gradasi => ({ gradasi }), gradasi => cobaGaya({ gradasi }))),
     bagianGaya('Position', ['tegak', 'rata'], petakRata('All content', { tegak, rata: cerminRata(rataDipakai({ rata: zonaUtama.blok[0]?.rata }, null, gaya), slide.balik), isWarisan: !gaya.tegak && !gaya.rata },
       (t, r) => cobaGaya({ tegak: cerminTegak(t, slide.balik), rata: cerminRata(r, slide.balik) }), t => cobaGaya({ tegak: cerminTegak(t, slide.balik) }))),
     bagianGaya('Text', ['rata', 'jarak', 'jarakHuruf'],
@@ -724,8 +732,6 @@ function panelSlide() {
       h('div', { class: 'dua-kolom' }, bidangGeser('letter-spacing', 'Letter spacing on this slide', gaya.jarakHuruf ?? '', { batas: BATAS_JARAK_HURUF, langkah: 0.5, kosong: 'Brand', petunjuk: 'Letter spacing for every element on this slide, % of the font size. An element’s own value beats it' }, `huruf-${slide.id}`, x => pasangGaya({ jarakHuruf: x ?? null })))),
     bagianGaya('Spacing', ['spasi'], ruas('Space between elements', { rapat: 'Tight', pas: 'Normal', longgar: 'Loose' }, gaya.spasi, spasi => cobaGaya({ spasi }))),
     bagianGaya('Auto-fit', ['pasOtomatis'], ruas('Shrink content that does not fit', { true: 'On', false: 'Off' }, gaya.pasOtomatis !== false, x => cobaGaya({ pasOtomatis: x === 'true' }))),
-    tambahan({ judul: 'Background gradient', isAda: Boolean(gaya.gradasi), tambah: () => resetGayaSlide(slide, { gradasi: 'turun' }), hapus: () => resetGayaSlide(slide, { gradasi: null }) },
-      gaya.gradasi && galeri(Object.fromEntries(Object.entries(GRADASI_LATAR).map(([id, [nama]]) => [id, nama])), gaya.gradasi, gradasi => ({ gradasi }), gradasi => cobaGaya({ gradasi }))),
     !coba && tambahan({ judul: 'Flip', isAda: Boolean(slide.balik), tambah: () => balikSlide(aktif, 'datar'), hapus: () => ubah(() => { delete slide.balik; }) }, tombolBalik(slide)),
     !coba && bagianPenandaSlide(slide),
     !coba && slide.simpanan.length > 0 && bagian('Kept aside', null, slide.simpanan.map((b, i) => h('div', { class: 'simpanan' },

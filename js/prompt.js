@@ -155,12 +155,13 @@ Then show those levels:
 // Only what the user typed counts, placeholders are not content.
 const isiUntukAi = slide => semuaBlok(slide).filter(b => Object.hasOwn(NAMA_JENIS_AI, b.jenis) && !b.hiasan && isTerisi(b)).map(b => ({
   type: NAMA_JENIS_AI[b.jenis],
-  ...(b.jenis === 'teks' && { role: NAMA_PERAN_MD[b.peran] }),
   content: b.teks ? teksPolos(b.teks) : b.butir,
 }));
 
+const jumlahFotoSlide = slide => semuaBlok(slide).filter(b => b.jenis === 'gambar' && b.gambar).length;
+
 function susunPromptRapi(keinginan, slide, { ukuran = '4:5' } = {}) {
-  const jumlahFoto = semuaBlok(slide).filter(b => b.jenis === 'gambar' && b.gambar).length;
+  const jumlahFoto = jumlahFotoSlide(slide);
   const format = susunPromptLayout('', { ukuran });
   return `Lay out a slide I already wrote, so it reads well. Judge the hierarchy first, then design.
 
@@ -177,6 +178,16 @@ Areas must not overlap:
 - Don't leave a big empty area at the top or bottom. Give the area "start": "middle", or "spread" to fill the height. With little text, use bigger roles.
 - A lot of text is fine. Make it readable with a clear structure: smaller roles for level 2 and 3, columns, lists, boxes and lines. Never drop words to make room.
 
+One composition that works well for a lot of text, not a rule. Use it when it suits the content, and feel free to do something else:
+- "background": "dark". First area: inset "var(--atas) 96px auto 96px", the title and one short lead straight on the dark page, the lead "color": "muted".
+- Second area: a card, "background": "light", "corner": 32, "padding": "40px", "start": "spread", inset "<top> 56px 48px 56px", holding all the details as text and lists. Keep detail roles at "body" so they stay readable.
+- <top> is a rough px guess of where the first area ends, such as 420. The editor moves the card to the exact spot.
+- These two areas are the exception to using one area. With no title or lead to put above, use only the card.
+
+Make it interesting:
+- A box is for a tip, an example or side information. The main message and its explanation sit straight on the page.
+- Get interest from the content itself: a very large title or number, strong size contrast, columns, a list, lines, a speech bubble, or a slightly tilted ("rotate") tip.
+
 Hierarchy:
 ${PETUNJUK_HIERARKI_AI}
 
@@ -184,6 +195,32 @@ Add one top level field "advice", a JSON list of 2 to 5 short strings such as ["
 
 Format. Follow it, but use my text in place of any sample text:
 ${format.slice(format.indexOf('Answer with one JSON'))}`;
+}
+
+// The single-slide prompt carries every rule, so the whole-carousel one only swaps its opening text and its answer shape.
+function susunPromptRapiSemua(keinginan, daftarSlide, opsi) {
+  const [pertama] = daftarSlide;
+  const satu = susunPromptRapi(keinginan, pertama, opsi);
+  const teks = daftarSlide.map((slide, i) => {
+    const jumlahFoto = jumlahFotoSlide(slide);
+    return `Slide ${i + 1}${jumlahFoto ? ` (has ${jumlahFoto} photo(s), keep a place for each)` : ''}:\n${JSON.stringify(isiUntukAi(slide), null, 1)}`;
+  }).join('\n\n');
+  return `Lay out every slide of a carousel I already wrote, ${daftarSlide.length} slides in all. Treat them as one set: the same colors and title treatment, but vary the composition so it doesn't feel repetitive.
+
+${teks}
+
+The rules below are written for one slide. Apply them to each slide, using only that slide's own text.
+Answer with one JSON code block shaped {"slides": [ ... ]}, holding one layout object (with its own "advice") per slide, in the same order.
+
+${satu.slice(satu.indexOf('Rules for the text:'))}`;
+}
+
+// Each entry is read by the single-slide reader, so both paths accept exactly the same layouts.
+function bacaLayoutAiSemua(jawaban, jumlah) {
+  if (jawaban.length > BATAS_AI.karakter * jumlah) throw new Error(`That answer is too long. The limit is ${BATAS_AI.karakter * jumlah} characters.`);
+  const { slides } = bacaJsonAi(jawaban);
+  if (!Array.isArray(slides) || slides.length !== jumlah) throw new Error(`I expected ${jumlah} layouts under "slides". Ask the AI to send every slide.`);
+  return slides.map(slide => () => bacaLayoutAi(JSON.stringify(slide)));
 }
 
 // Words as a multiset, so blocks may be reordered and split but never rewritten.
@@ -367,15 +404,20 @@ function bacaAreaAi(area, sebutan) {
   };
 }
 
-// Returns a layout in the app's own shape, without an id.
-function bacaLayoutAi(jawaban) {
-  if (jawaban.length > BATAS_AI.karakter) throw new Error(`That answer is too long. The limit is ${BATAS_AI.karakter} characters.`);
+function bacaJsonAi(jawaban) {
   const pagar = /```(?:json)?[ \t]*\r?\n([\s\S]*?)```/i.exec(jawaban);
   const sumber = pagar ? pagar[1] : jawaban;
   const awal = sumber.indexOf('{'), akhir = sumber.lastIndexOf('}');
   if (awal < 0 || akhir < awal) throw new Error('No JSON found. Paste the answer with the { } block in it.');
   let tulisan;
   try { tulisan = JSON.parse(sumber.slice(awal, akhir + 1)); } catch (galat) { throw new Error(`The JSON is broken: ${galat.message}`); }
+  return tulisan;
+}
+
+// Returns a layout in the app's own shape, without an id.
+function bacaLayoutAi(jawaban) {
+  if (jawaban.length > BATAS_AI.karakter) throw new Error(`That answer is too long. The limit is ${BATAS_AI.karakter} characters.`);
+  const tulisan = bacaJsonAi(jawaban);
   periksaKunci(tulisan, ['name', 'columns', 'background', 'areas', 'tags', 'advice'], 'The layout');
   // Advice is only shown, never placed on the slide, so a wrong shape is tidied instead of refusing the layout.
   const saran = [tulisan.advice ?? []].flat().filter(s => typeof s === 'string' && s.trim()).slice(0, BATAS_AI.poin).map(s => s.slice(0, BATAS_AI.huruf));

@@ -19,6 +19,8 @@ No account, no upload, no packages to install. *Geser* is Indonesian for "swipe"
 
 <img src="docs/images/hero.webp" alt="Five finished slides side by side: a photo cover, an article in color bands, a comparison table, a month calendar and a story countdown">
 
+<img src="docs/images/demo.gif" width="720" alt="Short demo: write two slides, tidy both with AI in one paste, change the brand color, then export as PNG">
+
 </div>
 
 ## Cara pakai (Bahasa Indonesia)
@@ -328,7 +330,7 @@ Designs save automatically in your browser's storage (IndexedDB) on this compute
 
 ### Tidy a slide you already wrote
 
-In **Layers**, press **Tidy with AI**. Copy the prompt into any AI chat, paste the answer back, read its advice and check the preview. Your words must come back unchanged, or the answer is refused.
+In **Layers**, press **Tidy with AI**, then choose **This slide** or **All slides** at the top. Copy the prompt into any AI chat, paste the answer back, read its advice and check the preview. Your words must come back unchanged, or the answer is refused. **All slides** covers every slide with text in one prompt. A slide that fails a check stays as it was, and one Undo brings everything back.
 
 ## How it works
 
