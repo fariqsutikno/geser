@@ -19,7 +19,7 @@ No account, no upload, no packages to install. *Geser* is Indonesian for "swipe"
 
 <img src="docs/images/hero.webp" alt="Five finished slides side by side: a photo cover, an article in color bands, a comparison table, a month calendar and a story countdown">
 
-<img src="docs/images/demo.gif" width="720" alt="Short demo: write two slides, tidy both with AI in one paste, change the brand color, then export as PNG">
+<img src="docs/images/demo.gif" width="720" alt="Walkthrough: pick a layout, write the text, switch layouts and brand styles, add a logo, tidy all slides with AI, then export as PNG">
 
 </div>
 
