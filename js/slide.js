@@ -355,6 +355,8 @@ function pecahAlinea(potongan) {
     if (i) alinea.push([]);
     if (isi) alinea.at(-1).push({ ...p, isi });
   });
+  // Enter at the end of the editor leaves line breaks behind. As paragraphs they would pad the box with invisible lines.
+  while (alinea.length > 1 && !alinea.at(-1).some(p => p.isi.trim())) alinea.pop();
   return alinea;
 }
 function tulisAlinea(tujuan, potongan, blok) {

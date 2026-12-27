@@ -8,7 +8,7 @@ const DIPAKAI = ['icon.js', 'layout.js', 'teks.js', 'slide.js', 'grafik.js', 'el
 const kode = DIPAKAI.map(nama => readFileSync(join(AKAR, 'js', nama), 'utf8')).join('\n')
   + readFileSync(join(AKAR, 'js', 'keadaan.js'), 'utf8').replaceAll("'use strict';", '');
 const geser = new Function('segarkan', 'jadwalkanSimpan', 'pesan', 'pasangFont', `${kode}
-  return { LATAR_PUCAT, hexLatar, warnaPermukaan, kontras, susunPromptLayout, susunPromptGaya, bacaLayoutAi, ambilDesignMd, CONTOH_LAYOUT_AI, CONTOH_GAYA_AI, tinggiEfektif, rataDipakai, tulisDesignMd, bacaDesignMd, BRAND_AWAL, LOGO_LAYOUT, penandaSlide, ikutMargin, marginDipakai, pxPeran, pxTeks, judulDariPeran, angkaPoin, nomorSorot, LAYOUT, PERAN, ICON_LUCIDE, KELOMPOK, dariMarkah, ubahRentang, isRentangBersifat, tekankanRentang, teksPolos, terapkanLayout, slideBaru, semuaBlok, semuaDaftar, periksaFile, bungkusDesain,
+  return { pecahAlinea, LATAR_PUCAT, hexLatar, warnaPermukaan, kontras, susunPromptLayout, susunPromptGaya, bacaLayoutAi, ambilDesignMd, CONTOH_LAYOUT_AI, CONTOH_GAYA_AI, tinggiEfektif, rataDipakai, tulisDesignMd, bacaDesignMd, BRAND_AWAL, LOGO_LAYOUT, penandaSlide, ikutMargin, marginDipakai, pxPeran, pxTeks, judulDariPeran, angkaPoin, nomorSorot, LAYOUT, PERAN, ICON_LUCIDE, KELOMPOK, dariMarkah, ubahRentang, isRentangBersifat, tekankanRentang, teksPolos, terapkanLayout, slideBaru, semuaBlok, semuaDaftar, periksaFile, bungkusDesain,
     susunPromptRapi, susunPromptRapiSemua, bacaLayoutAiSemua, cekKataSama, susunSlideRapi, bagiLebarKolom, setelGaya, isGayaBeda, resetGaya, isKolomBeda, resetKolom, ubah, undo, redo, tambahBlok, pindahBlok, simpanJadiLayout, pilihLayout, pakaiCoba, gabungBungkus, balikSlide, cerminJarak, cerminKotak, cerminPosisi, cerminRata, cerminTegak, kisiBulan, hariSepekan, tagLayout, isCariCocok, rapikanTag, CONTOH_BLOK_AI, isElemenSah, dariMarkah, latarDipakai, penandaTeks, hapusArea, gandaArea, pindahArea, UKURAN, LAYOUT_KOSONG, TIDAK_MUAT, cocokUkuran, isSlideSiap, keluargaKhusus, karoselBaru, setupUntukBaru, isPenandaAktif, pasangPenanda, lepasPenanda, cerminSudut, jarakHurufDipakai, keadaan: () => ({ karosel, pustaka, aktif, coba, riwayat }) };`)(() => {}, () => {}, () => {}, () => {});
 const layout = id => geser.LAYOUT.find(l => l.id === id);
 
@@ -18,6 +18,9 @@ assert.deepEqual(potongan, [{ isi: 'one ' }, { isi: 'two', tebal: true }, { isi:
 assert.deepEqual(geser.ubahRentang(potongan, 0, 11, { tebal: undefined }).map(p => p.isi), ['one two six']);
 assert(geser.isRentangBersifat(potongan, 4, 7, 'tebal', false) && !geser.isRentangBersifat(potongan, 3, 7, 'tebal', false));
 assert.equal(geser.ubahRentang(potongan, 4, 7, { warna: 'aksen' })[1].tebal, true, 'color must not drop bold');
+
+// Line breaks left at the end of a text are not paragraphs
+assert.deepEqual(geser.pecahAlinea([{ isi: 'a\n\nb\n' }, { isi: ' \n' }]), [[{ isi: 'a' }], [], [{ isi: 'b' }]]);
 
 // Alignment: element, then column or section, then slide, then layout
 const blokRata = { rataSendiri: 'kanan', rata: 'tengah' };
