@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Geser render</title>
+<link rel="stylesheet" href="css/slide.css">
+<link rel="stylesheet" href="css/editor.css">
+<style id="gaya-font"></style>
+<body>
+<script src="js/icon.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/teks.js"></script>
+<script src="js/slide.js"></script>
+<script src="js/grafik.js"></script>
+<script src="js/elemen.js"></script>
+<script src="js/simpan.js"></script>
+<script src="js/keadaan.js"></script>
+<script src="js/ekspor.js"></script>
+<script>
+'use strict';
+
+// Headless page for export_png. It draws one slide with the app's own export code, then sends the PNG back.
+(async () => {
+  const id = new URLSearchParams(location.search).get('job');
+  try {
+    const jawaban = await fetch(`/api/mcp-render/${id}`);
+    if (!jawaban.ok) throw new Error('Render job not found.');
+    const { design, berkas: daftarBerkas, slideIndex } = await jawaban.json();
+    const brand = design.brand[0];
+    pustaka.brand = design.brand;
+    pustaka.font = design.font || [];
+    pustaka.layout = [];
+    pustaka.favorit = [];
+    pustaka.margin = [];
+    karosel = design.karosel;
+    for (const [berkasId, alamat] of Object.entries(daftarBerkas || {})) {
+      const blob = await (await fetch(alamat)).blob();
+      berkas.set(berkasId, { blob, alamat: URL.createObjectURL(blob) });
+    }
+    document.getElementById('gaya-font').textContent = semuaFont().map(font => cssFont(font, alamatRagam)).join('\n');
+    await Promise.all(Object.values(brand.font).map(fontId => document.fonts.load(`16px ${keluargaFont(cariFont(fontId))}`).catch(() => {})));
+    const png = await gambarPng(karosel.slide[slideIndex], slideIndex, { setup: karosel.setup, brand, jumlah: karosel.slide.length });
+    const kirim = await fetch(`/api/mcp-render/${id}/result`, { method: 'POST', headers: { 'Content-Type': 'image/png' }, body: png });
+    if (!kirim.ok) throw new Error('The server refused the image.');
+  } catch (galat) {
+    await fetch(`/api/mcp-render/${id}/error`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: String((galat && galat.message) || galat) }).catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
