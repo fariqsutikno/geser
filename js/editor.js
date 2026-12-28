@@ -260,12 +260,14 @@ function gambarKiri() {
   const tab = (nama, ikon, isDipilih, buka, kelas) => tombol([gambarIcon(ikon), nama], () => { isPanelTerbuka = !(isDipilih && isPanelTerbuka && HP.matches); buka(); sisipan = null; segarkan(); }, { role: 'tab', 'aria-selected': String(isDipilih && (isPanelTerbuka || !HP.matches)), class: kelas });
   const daftarTab = Object.entries(TAB_KIRI).map(([id, nama]) => tab(nama, IKON_TAB[id], tabKiri === id && !(isSisiKanan && HP.matches), () => { tabKiri = id; isSisiKanan = false; }));
   // Style sits before Layers, the tab a phone needs least. It only shows on a phone.
-  daftarTab.splice(-1, 0, tab('Style', 'palette', isSisiKanan && HP.matches, () => { isSisiKanan = true; }, 'tab-setelan'));
+  daftarTab.splice(-1, 0, tab('Style', 'palette', isSisiKanan && !layarSetup && HP.matches, () => { isSisiKanan = true; layarSetup = null; }, 'tab-setelan'));
   // The raised middle button is an action, not a tab: it opens the AI dialog straight away.
   daftarTab.splice(2, 0, tombol([h('span', {}, gambarIcon('sparkles')), 'Tidy AI'], () => bukaAiRapi(), { id: 'tombol-ai', title: 'Tidy with AI' }));
   cari('tab-kiri').replaceChildren(...daftarTab);
   document.querySelector('main').dataset.sisi = isSisiKanan ? 'kanan' : 'kiri';
   document.querySelector('main').toggleAttribute('data-terlipat', !isPanelTerbuka);
+  // Setup brings its own title and close button.
+  document.querySelector('main').toggleAttribute('data-setup', isSisiKanan && Boolean(layarSetup));
   cari('kepala-laci').replaceChildren(h('h2', {}, isSisiKanan ? 'Style' : TAB_KIRI[tabKiri]),
     tombolIcon('x', 'Close', () => { isPanelTerbuka = false; sisipan = null; segarkan(); }));
   const sekarang = `${tabKiri}-${aktif}`;

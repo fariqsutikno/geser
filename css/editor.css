@@ -277,12 +277,13 @@ dialog textarea { width: min(500px, 80vw); max-width: 100%; padding: 8px; resize
   #tab-kiri button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; }
   #tab-kiri .ikon { display: block; font-size: 20px; }
   #tab-kiri #tombol-ai { display: flex; justify-content: flex-end; color: var(--arang); font-weight: 700; }
-  #tombol-ai span { display: grid; place-items: center; width: 48px; height: 48px; margin-top: -22px; border: 3px solid var(--kertas); border-radius: 50%; background: var(--tanda); color: var(--kertas); }
+  #tombol-ai span { position: relative; z-index: 4; display: grid; place-items: center; width: 48px; height: 48px; margin-top: -22px; border: 3px solid var(--kertas); border-radius: 50%; background: var(--tanda); color: var(--kertas); }
   #tombol-ai:disabled span { background: var(--isian); color: var(--abu); }
   #kepala-laci { display: flex; align-items: center; justify-content: space-between; position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(var(--tinggi-tab) + var(--tinggi-laci)); padding: 4px 8px 4px 16px; border-bottom: 1px solid var(--garis); border-radius: 16px 16px 0 0; background: var(--kertas); box-shadow: 0 -6px 20px rgb(0 0 0 / 0.35); animation: naik 0.18s ease-out; }
   #kepala-laci h2 { margin: 0; font-size: 15px; }
   #kepala-laci button { width: 44px; min-height: 44px; }
-  main[data-terlipat] #kepala-laci { display: none; }
+  main[data-terlipat] #kepala-laci, main[data-setup] #kepala-laci { display: none; }
+  main[data-setup] #panel { border-top: 1px solid var(--garis); border-radius: 16px 16px 0 0; }
   .tab-setelan { display: block; }
   #strip { padding: 18px 8px; } /* even, and clear of the raised AI button */
   .alat button { width: 36px; min-height: 36px; }

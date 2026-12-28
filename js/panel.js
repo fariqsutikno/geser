@@ -807,7 +807,7 @@ function bukaSetup() {
   isSisiKanan = isPanelTerbuka = true;
   segarkan();
 }
-function tutupSetup() { layarSetup = null; isSisiKanan = false; segarkan(); }
+function tutupSetup() { layarSetup = null; isSisiKanan = isPanelTerbuka = false; segarkan(); }
 async function simpanSetup() { setupTersimpan = potretSetup(); segarkanAtas(); await simpanSekarang(); pesan('Setup saved.'); }
 function bukaEditBrand(id) {
   const brand = pustaka.brand.find(b => b.id === id);
