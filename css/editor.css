@@ -276,7 +276,7 @@ dialog textarea { width: min(500px, 80vw); max-width: 100%; padding: 8px; resize
   main:not([data-terlipat]) #strip { display: none; }
   .kerja { flex: 1; min-height: 0; order: -1; }
   #kiri { flex: none; border: 0; border-top: 1px solid var(--garis); }
-  #isi-kiri, #panel { position: absolute; z-index: 3; left: 0; right: 0; bottom: var(--tinggi-tab); height: var(--tinggi-laci); border: 0; background: var(--kertas); box-shadow: 0 -6px 20px rgb(0 0 0 / 0.35); animation: naik 0.18s ease-out; }
+  #isi-kiri, #panel { position: absolute; z-index: 3; left: 0; right: 0; bottom: var(--tinggi-tab); height: var(--tinggi-laci); border: 0; background: var(--kertas); animation: naik 0.18s ease-out; }
   main[data-sisi=kanan] #isi-kiri, main[data-sisi=kiri] #panel, main[data-terlipat] #isi-kiri, main[data-terlipat] #panel { display: none; }
   #tab-kiri { height: var(--tinggi-tab); padding: 4px 8px; }
   #tab-kiri button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; }
@@ -288,7 +288,8 @@ dialog textarea { width: min(500px, 80vw); max-width: 100%; padding: 8px; resize
   #kepala-laci h2 { margin: 0; font-size: 15px; }
   #kepala-laci button { width: 44px; min-height: 44px; }
   main[data-terlipat] #kepala-laci, main[data-setup] #kepala-laci { display: none; }
-  main[data-setup] #panel { border-top: 1px solid var(--garis); border-radius: 16px 16px 0 0; }
+  /* A shadow under the header would split the drawer in two, so the panel casts one only when it is the top. */
+  main[data-setup] #panel { border-top: 1px solid var(--garis); border-radius: 16px 16px 0 0; box-shadow: 0 -6px 20px rgb(0 0 0 / 0.35); }
   .tab-setelan { display: block; }
   #strip { padding: 18px 8px; } /* even, and clear of the raised AI button */
   .alat button { width: 36px; min-height: 36px; }
