@@ -259,6 +259,26 @@ Geser has no AI inside. It writes a prompt for you, and you take it to whatever 
 
 Geser checks every value in the answer and says what is wrong if it refuses it. Ask the AI to fix that and paste again.
 
+## Drive Geser with an AI agent (MCP)
+
+Geser includes a local MCP server. An AI agent can make slides, fill lists, tables, charts, timelines and calendars, and export PNG files through MCP tools. No login and no database are needed.
+
+<img src="docs/images/connect-ai.webp" width="560" alt="The Connect AI dialog with one copy-ready MCP setup prompt and a Copy prompt button">
+
+```bash
+./run.sh        # macOS and Linux
+run.bat         # Windows
+```
+
+It needs Node.js 19 or newer. PNG export also needs Chrome, Chromium or Brave. The server uses port 3132, or a random free port if 3132 is busy. It only accepts connections from your computer.
+
+1. Start Geser with `run.sh` or `run.bat`.
+2. Click **MCP** in the top bar and press **Copy prompt**.
+3. Paste the prompt into an AI agent or app that supports MCP, such as Antigravity, Claude Code, Codex, Cursor or another MCP client. The prompt lists the server URL, the key, setup examples and all tools.
+4. Ask the AI to make a slide. Exported PNG and `.geser` files go to the `output` folder.
+
+The MCP server offers 14 tools: `list_layouts`, `create_design`, `get_design`, `set_layout`, `set_text`, `set_list`, `set_table`, `set_chart`, `set_timeline`, `set_calendar`, `add_slide`, `save_design`, `open_design` and `export_png`. The key is new on every start, so copy the prompt again after a restart. Photos cannot be added through MCP yet.
+
 ## Brands and DESIGN.md
 
 One [DESIGN.md](https://github.com/google-labs-code/design.md) file holds a brand: colors, fonts, text sizes, logos, margins, and the logo, slide number, series and handle settings. A trimmed example:
@@ -356,6 +376,8 @@ Scripts are in `js/` and styles in `css/`.
 | File | What it owns |
 |---|---|
 | `run.py` | Local server and window |
+| `run.sh`, `run.bat` | Start Geser with the local MCP server |
+| `mcp/server.js`, `mcp/render.html` | MCP tools, HTTP server and PNG render page |
 | `sw.js`, `manifest.json` | Offline copy and installing |
 | `layout.js` | Slide sizes, text roles, default brand, layouts, categories and tags |
 | `teks.js` | Rich text |
@@ -368,6 +390,7 @@ Scripts are in `js/` and styles in `css/`.
 | `ekspor.js`, `zip.js` | PNG export and ZIP writer |
 | `keadaan.js` | App state, undo, edits to slides |
 | `panel.js`, `panel-elemen.js`, `panel-ai.js` | Side panels, Setup and the AI dialogs |
+| `mcp.js` | Connect AI (MCP) dialog |
 | `editor.js` | Stage, layers, slide strip, menus, shortcuts, startup |
 | `css/slide.css`, `css/editor.css` | Look of slides and of the editor |
 | `icon.js` | Lucide icons |
