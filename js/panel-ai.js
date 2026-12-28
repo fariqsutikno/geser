@@ -56,6 +56,17 @@ function bukaDialogAi({ judul, ide, contohKeinginan, isian = [], labelTambah = '
   keinginan.oninput = segarkanPrompt;
   const lipatan = h('details', { ontoggle: segarkanPrompt }, h('summary', {}, 'See the prompt'), pratinjauPrompt);
   const langkah = (nomor, namaLangkah, ...isi) => h('section', { class: 'langkah-ai' }, h('h3', {}, h('span', {}, String(nomor)), namaLangkah), isi);
+  // A phone shows one step per screen; a wide screen shows all three and hides these buttons.
+  const keLangkah = nomor => {
+    dialog.dataset.langkah = nomor;
+    posisi.textContent = `Step ${nomor} of 3`;
+    mundur.disabled = nomor === 1;
+    lanjut.hidden = nomor === 3;
+    dialog.scrollTop = 0;
+  };
+  const mundur = tombol('Back', () => keLangkah(Number(dialog.dataset.langkah) - 1));
+  const lanjut = tombol('Next', () => keLangkah(Number(dialog.dataset.langkah) + 1), { class: 'utama' });
+  const posisi = h('span', { role: 'status' });
   const dialog = bukaDialog(judul,
     pilihCakupan?.(() => keinginan.value),
     h('p', {}, 'Geser has no AI inside and sends nothing anywhere. You copy a prompt, paste it into any AI chat you like, and bring the answer back.'),
@@ -66,10 +77,12 @@ function bukaDialogAi({ judul, ide, contohKeinginan, isian = [], labelTambah = '
     langkah(2, 'Copy the prompt and paste it in any AI chat',
       h('p', { class: 'petunjuk' }, 'Have a picture of something you like? Attach the screenshot in the same AI chat together with the prompt. The prompt tells the AI how to turn it into this format.'),
       tombol([gambarIcon('copy'), 'Copy prompt'], salinPrompt, { class: 'berikon' }), keterangan, lipatan),
-    langkah(3, 'Paste the answer', jawaban, galat, hasil, tombolTambah));
+    langkah(3, 'Paste the answer', jawaban, galat, hasil, tombolTambah),
+    h('div', { class: 'arah-langkah' }, mundur, posisi, lanjut));
   dialog.classList.add('dialog-ai');
   dialog.addEventListener('close', () => dialog.classList.remove('dialog-ai'), { once: true });
   segarkanPrompt();
+  keLangkah(1);
   keinginan.focus();
 }
 

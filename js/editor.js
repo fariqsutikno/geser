@@ -61,7 +61,7 @@ function gambarLapisan(wadah, bingkai, slide) {
       const tujuan = { daftarId: id, posisi: 0 };
       // The empty list itself has no height, so the button is centred on its area.
       const ruang = kotak(elemenDaftar.closest('[data-area]') || elemenDaftar);
-      lapisan.append(tombol([gambarIcon('plus'), 'Add your first element'], () => { sisipan = tujuan; terpilih = null; tabKiri = 'tambah'; layarSetup = null; isSisiKanan = false; segarkan(); },
+      lapisan.append(tombol([gambarIcon('plus'), 'Add your first element'], () => { sisipan = tujuan; terpilih = null; tabKiri = 'tambah'; layarSetup = null; isSisiKanan = false; isPanelTerbuka = true; segarkan(); },
         { class: 'berikon elemen-pertama', style: { left: `${ruang.x + ruang.w / 2}px`, top: `${ruang.y + ruang.h / 2}px` }, ...terimaSeret(['widget', 'blok'], () => jatuhkan(tujuan)) }));
       continue;
     }
@@ -75,7 +75,7 @@ function gambarLapisan(wadah, bingkai, slide) {
       lapisan.append(tombol(h('span', {}, '+'), e => {
         // These gaps lie over an area's empty space, so only the plus adds. A keyboard press has no pointer position.
         if (e.detail && !e.target.closest('span') && blok.length && !isDalamKolom(id)) return pilihArea(Number(id.slice(1)));
-        sisipan = tujuan; terpilih = null; tabKiri = 'tambah'; layarSetup = null; isSisiKanan = false; segarkan();
+        sisipan = tujuan; terpilih = null; tabKiri = 'tambah'; layarSetup = null; isSisiKanan = false; isPanelTerbuka = true; segarkan();
       }, { class: kelas, 'aria-label': 'Add an element here', style: { left: `${luar.x}px`, top: `${y - 11}px`, width: `${luar.w}px` }, ...terimaSeret(['widget', 'blok'], () => jatuhkan(tujuan)) }));
     }
   }
@@ -105,7 +105,7 @@ function gambarLapisan(wadah, bingkai, slide) {
   }
   const bukaPenanda = (penanda, idBagian) => penanda?.addEventListener('click', e => {
     e.stopPropagation();
-    terpilih = sisipan = layarSetup = null; isSisiKanan = true;
+    terpilih = sisipan = layarSetup = null; isSisiKanan = isPanelTerbuka = true;
     segarkan();
     cari(idBagian).scrollIntoView({ block: 'start' });
   });
@@ -127,11 +127,11 @@ function gambarLapisan(wadah, bingkai, slide) {
   return lapisan;
 }
 function pilihArea(nomor) {
-  terpilih = `z${nomor}`; sisipan = layarSetup = null; isSisiKanan = true;
+  terpilih = `z${nomor}`; sisipan = layarSetup = null; isSisiKanan = isPanelTerbuka = true;
   segarkan();
 }
 function pilihBlok(id) {
-  terpilih = id; sisipan = layarSetup = null; isSisiKanan = true;
+  terpilih = id; sisipan = layarSetup = null; isSisiKanan = isPanelTerbuka = true;
   bukaLipatan(id);
   segarkan();
   document.querySelector(`[data-field="${id}"] .ketik`)?.focus();
@@ -217,6 +217,7 @@ function segarkanKartuAktif() {
 function bukaMenu(pemicu, isiMenu) {
   const menu = cari('menu');
   menu.replaceChildren(...isiMenu.filter(Boolean).map(entri => { if (entri instanceof Node) return entri; const [nama, kerja, atribut] = entri; return nama ? tombol(nama, () => { menu.hidePopover(); kerja(); }, atribut) : h('hr'); }));
+  menu.dataset.pemicu = pemicu.id;
   menu.showPopover();
   const r = pemicu.getBoundingClientRect(), m = menu.getBoundingClientRect();
   gayai(menu, { left: `${Math.max(8, Math.min(r.left, innerWidth - m.width - 8))}px`, top: `${r.bottom + m.height + 8 > innerHeight ? Math.max(8, r.top - m.height - 6) : r.bottom + 6}px` });
@@ -243,6 +244,7 @@ function gambarBarCoba() {
     tombol('Replace this slide', () => pakaiCoba('ganti'), { class: 'utama' })]);
 }
 const TAB_KIRI = { layout: 'Layouts', tambah: 'Add', lapis: 'Layers' };
+const IKON_TAB = { layout: 'layout-template', tambah: 'plus', lapis: 'layers' };
 let kiriTerakhir = '', kananTerakhir = '';
 // Redraws one panel and keeps its scroll position while it still shows the same thing.
 function isiPanel(wadah, isi, isSama) {
@@ -252,11 +254,18 @@ function isiPanel(wadah, isi, isSama) {
   wadah.scrollTop = gulir;
 }
 function gambarKiri() {
-  const tab = (nama, isDipilih, buka, kelas) => tombol(nama, () => { buka(); sisipan = null; segarkan(); }, { role: 'tab', 'aria-selected': String(isDipilih), class: kelas });
-  cari('tab-kiri').replaceChildren(
-    ...Object.entries(TAB_KIRI).map(([id, nama]) => tab(nama, tabKiri === id && !(isSisiKanan && HP.matches), () => { tabKiri = id; isSisiKanan = false; })),
-    tab('Settings', isSisiKanan && HP.matches, () => { isSisiKanan = true; }, 'tab-setelan'));
+  // On a phone, tapping the open tab again folds the panel.
+  const tab = (nama, ikon, isDipilih, buka, kelas) => tombol([gambarIcon(ikon), nama], () => { isPanelTerbuka = !(isDipilih && isPanelTerbuka && HP.matches); buka(); sisipan = null; segarkan(); }, { role: 'tab', 'aria-selected': String(isDipilih && (isPanelTerbuka || !HP.matches)), class: kelas });
+  const daftarTab = Object.entries(TAB_KIRI).map(([id, nama]) => tab(nama, IKON_TAB[id], tabKiri === id && !(isSisiKanan && HP.matches), () => { tabKiri = id; isSisiKanan = false; }));
+  // Style sits before Layers, the tab a phone needs least. It only shows on a phone.
+  daftarTab.splice(-1, 0, tab('Style', 'palette', isSisiKanan && HP.matches, () => { isSisiKanan = true; }, 'tab-setelan'));
+  // The raised middle button is an action, not a tab: it opens the AI dialog straight away.
+  daftarTab.splice(2, 0, tombol([h('span', {}, gambarIcon('sparkles')), 'Tidy AI'], () => bukaAiRapi(), { id: 'tombol-ai', title: 'Tidy with AI' }));
+  cari('tab-kiri').replaceChildren(...daftarTab);
   document.querySelector('main').dataset.sisi = isSisiKanan ? 'kanan' : 'kiri';
+  document.querySelector('main').toggleAttribute('data-terlipat', !isPanelTerbuka);
+  cari('kepala-laci').replaceChildren(h('h2', {}, isSisiKanan ? 'Style' : TAB_KIRI[tabKiri]),
+    tombolIcon('x', 'Close', () => { isPanelTerbuka = false; sisipan = null; segarkan(); }));
   const sekarang = `${tabKiri}-${aktif}`;
   isiPanel(cari('isi-kiri'), { layout: panelLayout, tambah: panelTambah, lapis: panelLapis }[tabKiri](), sekarang === kiriTerakhir);
   kiriTerakhir = sekarang;
@@ -271,6 +280,7 @@ function gambarPanel() {
 function segarkanAtas() {
   cari('undo').disabled = !riwayat.length && !coba;
   cari('redo').disabled = !ulangan.length;
+  cari('tombol-ai').disabled = Boolean(coba) || !karosel.slide.some(s => isiUntukAi(s).length);
   cari('setup').setAttribute('aria-pressed', String(Boolean(layarSetup)));
   segarkanReset();
   if (cari('simpan-setup')) cari('simpan-setup').hidden = potretSetup() === setupTersimpan;
@@ -461,12 +471,25 @@ async function jalankanEkspor(nomorSlide) {
 
 // ---- Buttons and startup ----
 cari('file').append(gambarIcon('menu'));
+cari('setup').prepend(gambarIcon('settings'));
+cari('preview').prepend(gambarIcon('eye'));
 cari('undo').append(gambarIcon('undo-2'));
 cari('redo').append(gambarIcon('redo-2'));
 cari('undo').onclick = undo;
 cari('redo').onclick = redo;
-cari('file').onclick = e => bukaMenuFile(e.currentTarget);
-cari('export').onclick = e => bukaMenuExport(e.currentTarget);
+// A second tap on the button closes its menu. The browser has already dismissed it by the time
+// `click` fires, so whether it was open has to be read on the way down.
+function pasangTombolMenu(id, bukaMenunya) {
+  let isTadiTerbuka = false;
+  cari(id).onpointerdown = e => { isTadiTerbuka = cari('menu').matches(':popover-open') && cari('menu').dataset.pemicu === e.currentTarget.id; };
+  cari(id).onclick = e => {
+    if (isTadiTerbuka) cari('menu').hidePopover();
+    else bukaMenunya(e.currentTarget);
+    isTadiTerbuka = false;
+  };
+}
+pasangTombolMenu('file', bukaMenuFile);
+pasangTombolMenu('export', bukaMenuExport);
 cari('preview').onclick = bukaPreview;
 cari('setup').onclick = () => layarSetup ? tutupSetup() : bukaSetup();
 cari('nama').oninput = e => { if (e.target.value.trim()) setelNama(e.target.value); };

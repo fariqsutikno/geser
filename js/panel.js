@@ -22,7 +22,7 @@ const KAMUS_ICON = {
 };
 
 const tagDipilih = new Set();
-let isCipLengkap = false;
+let isCipLengkap = false, isFilterTerbuka = false;
 let kataCari = '', filterKelompok = 'semua', filterKolom = 'semua', filterGambar = 'semua', filterUkuran = 'cocok', sorotan = null, pemilihFile = null, cakupanPosisi = null;
 // Elements whose rarer paragraph options are shown.
 const opsiParagraf = new Set();
@@ -188,8 +188,9 @@ const pengamatGaleri = new IntersectionObserver(kartu => kartu.filter(k => k.isI
 // Drawn only when visible. Rendering every layout at once makes the panel slow.
 function gambarNanti(buatSlide, mode, lebar) {
   const ukuran = UKURAN[karosel.setup.ukuran];
-  const tempat = h('div', { class: 'tempat-gambar', style: { width: `${lebar}px`, height: `${lebar * ukuran.tinggi / ukuran.lebar}px` } });
-  tempat.gambarkan = () => { tempat.replaceChildren(gambarSlide(buatSlide(), aktif, desainAktif(), lebar, mode)); pasSlide(tempat.firstElementChild); };
+  // The grid decides the width; `lebar` only stands in before the box is laid out.
+  const tempat = h('div', { class: 'tempat-gambar', style: { aspectRatio: `${ukuran.lebar} / ${ukuran.tinggi}` } });
+  tempat.gambarkan = () => { tempat.replaceChildren(gambarSlide(buatSlide(), aktif, desainAktif(), tempat.clientWidth || lebar, mode)); pasSlide(tempat.firstElementChild); };
   pengamatGaleri.observe(tempat);
   return tempat;
 }
@@ -228,7 +229,7 @@ function panelLayout() {
     const keterangan = cocok.length ? `${cocok.length} ${cocok.length === 1 ? 'layout' : 'layouts'}`
       : kataCari ? `No layouts match "${kataCari.trim()}" with these filters.`
         : filterKelompok === 'favorit' ? 'No favorites yet. Click the star on layouts you use often.' : 'No layouts match. Loosen the filters.';
-    hasil.replaceChildren(h('p', { class: 'petunjuk', role: 'status' }, keterangan), ...(cocok.length ? [h('div', { class: 'galeri' }, cocok.map(kartu))]
+    hasil.replaceChildren(h('p', { class: 'petunjuk', role: 'status' }, keterangan), ...(cocok.length ? [h('div', { class: 'galeri besar' }, cocok.map(kartu))]
       : [tombol('Show all layouts', () => { hapusFilter(); filterUkuran = 'semua'; segarkan(); })]));
   };
   // Typing redraws only the results, so the box keeps its focus and caret.
@@ -238,6 +239,16 @@ function panelLayout() {
     lepasGaleri(hasil);
     isiHasil();
   };
+  // The count tells that results are narrowed while the filters are folded away.
+  const tombolFilter = tombolIcon('sliders-horizontal', 'Filters', () => { isFilterTerbuka = !isFilterTerbuka; segarkan(); }, { class: 'ikon-saja tombol-filter', 'aria-expanded': String(isFilterTerbuka) });
+  const lencana = h('small', { 'aria-hidden': 'true' });
+  tombolFilter.append(lencana);
+  const tandaiFilter = () => {
+    const jumlah = tagDipilih.size + [filterKelompok, filterKolom, filterGambar].filter(f => f !== 'semua').length + (filterUkuran !== 'cocok');
+    lencana.textContent = jumlah || '';
+    tombolFilter.setAttribute('aria-label', jumlah ? `Filters, ${jumlah} on` : 'Filters');
+  };
+  tandaiFilter();
   const masukanCari = h('input', { type: 'search', value: kataCari, placeholder: 'Search layouts: price, faq, quiz', 'aria-label': 'Search layouts', oninput: e => cariUlang(e.target.value) });
   const hapusCari = tombolIcon('x', 'Clear search', () => { masukanCari.value = ''; cariUlang(''); masukanCari.focus(); }, { hidden: !kataCari });
   isiHasil();
@@ -246,20 +257,21 @@ function panelLayout() {
   const cipTag = h('div', { class: 'cip-baris', role: 'group', 'aria-label': 'Filter by tag' }, TAG_CEPAT.filter(t => tagAda.has(t)).filter((t, i) => isCipLengkap || i < JUMLAH_CIP_RINGKAS || tagDipilih.has(t)).map(t => tombol(t, e => {
     if (!tagDipilih.delete(t)) tagDipilih.add(t);
     e.currentTarget.setAttribute('aria-pressed', String(tagDipilih.has(t)));
+    tandaiFilter();
     lepasGaleri(hasil);
     isiHasil();
   }, { class: 'cip', 'aria-pressed': String(tagDipilih.has(t)) })));
   cipTag.append(tombol(isCipLengkap ? 'Fewer tags' : 'More tags', () => { isCipLengkap = !isCipLengkap; segarkan(); }, { class: 'cip', 'aria-expanded': String(isCipLengkap) }));
   return [
-    h('div', { class: 'baris cari-layout' }, masukanCari, hapusCari),
-    cipTag,
+    h('div', { class: 'baris cari-layout' }, masukanCari, hapusCari, tombolFilter),
+    isFilterTerbuka && [cipTag,
     pilihanTurun('Type', { semua: 'All', favorit: 'Favorites', ...(pustaka.layout.length && { sendiri: 'Mine' }), ...KELOMPOK }, filterKelompok, f => { filterKelompok = f; segarkan(); }),
     pilihanTurun('Made for', { cocok: NAMA_KELUARGA[UKURAN[karosel.setup.ukuran].keluarga], semua: 'All sizes' }, filterUkuran, f => { filterUkuran = f; segarkan(); }),
     h('div', { class: 'dua-kolom' },
       pilihanTurun('Columns', { semua: 'All', k1: '1', k2: '2', k3: '3' }, filterKolom, f => { filterKolom = f; segarkan(); }),
-      pilihanTurun('Images', { semua: 'All', true: 'With', false: 'Without' }, filterGambar, f => { filterGambar = f; segarkan(); })),
+      pilihanTurun('Images', { semua: 'All', true: 'With', false: 'Without' }, filterGambar, f => { filterGambar = f; segarkan(); }))],
     h('div', { class: 'dua-kolom' },
-      tombol([gambarIcon('bookmark-plus'), 'Save slide'], () => tanyaNama('Save as layout', 'Layout name', 'My layout', simpanJadiLayout), { class: 'berikon', title: 'Save this slide as a layout', disabled: !slide.layout || Boolean(coba) }),
+      tombol([gambarIcon('bookmark-plus'), 'Save layout'], () => tanyaNama('Save as layout', 'Layout name', 'My layout', simpanJadiLayout), { class: 'berikon', title: 'Save this slide as a layout', disabled: !slide.layout || Boolean(coba) }),
       tombol([gambarIcon('sparkles'), 'Create with AI'], bukaAiLayout, { class: 'berikon', title: 'Create a layout with AI' })),
     hasil,
   ];
@@ -792,7 +804,7 @@ function bukaSetup() {
   brandSetupAwal = karosel.setup.brand;
   layarSetup = 'setup';
   coba = sisipan = null;
-  isSisiKanan = true;
+  isSisiKanan = isPanelTerbuka = true;
   segarkan();
 }
 function tutupSetup() { layarSetup = null; isSisiKanan = false; segarkan(); }

@@ -61,6 +61,8 @@ let karosel = karoselBaru();
 let aktif = 0, terpilih = null, sisipan = null, coba = null, tabKiri = 'layout';
 // layarSetup: null, 'setup' or 'brand'. isSisiKanan: which panel a phone shows.
 let layarSetup = null, isSisiKanan = false;
+// A phone starts with the panel folded so the slide gets the room.
+let isPanelTerbuka = false;
 let riwayat = [], ulangan = [], kunciRiwayat = null, waktuRiwayat = 0;
 
 const slideAktif = () => karosel.slide[aktif];
@@ -280,7 +282,7 @@ function tambahBlok(widget, tujuan = sisipan) {
   ubah(() => {
     const blok = beriId(WIDGET[widget][2]());
     semuaDaftar(slide).find(d => d.id === tempat.daftarId).blok.splice(tempat.posisi, 0, blok);
-    terpilih = blok.id; sisipan = null; isSisiKanan = true;
+    terpilih = blok.id; sisipan = null; isSisiKanan = isPanelTerbuka = true;
   });
 }
 function pindahBlok(id, tujuan) {
