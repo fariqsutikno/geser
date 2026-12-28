@@ -190,7 +190,7 @@ function gambarNanti(buatSlide, mode, lebar) {
   const ukuran = UKURAN[karosel.setup.ukuran];
   // The grid decides the width; `lebar` only stands in before the box is laid out.
   const tempat = h('div', { class: 'tempat-gambar', style: { aspectRatio: `${ukuran.lebar} / ${ukuran.tinggi}` } });
-  tempat.gambarkan = () => { tempat.replaceChildren(gambarSlide(buatSlide(), aktif, desainAktif(), tempat.clientWidth || lebar, mode)); pasSlide(tempat.firstElementChild); };
+  tempat.gambarkan = () => { tempat.replaceChildren(gambarSlide(buatSlide(), ...urutanTayang(aktif), tempat.clientWidth || lebar, mode)); pasSlide(tempat.firstElementChild); };
   pengamatGaleri.observe(tempat);
   return tempat;
 }

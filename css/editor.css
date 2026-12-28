@@ -189,6 +189,8 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minma
 #strip { display: flex; gap: 8px; padding: 8px 12px; overflow-x: auto; background: var(--kertas); border-top: 1px solid var(--garis); flex: none; }
 .kartu-slide { position: relative; flex: none; border: 2px solid transparent; border-radius: var(--sudut); }
 .kartu-slide[aria-current=true] { border-color: var(--tanda); }
+.kartu-slide.tersembunyi .buka-slide { opacity: 0.35; }
+.tanda-sembunyi { position: absolute; left: 2px; top: 2px; width: 28px; min-height: 28px; background: var(--kertas); }
 .kartu-slide.seret { border-color: var(--tanda); border-style: dashed; }
 .buka-slide { display: block; padding: 0; min-height: 0; border: 1px solid var(--batu); border-radius: 3px; overflow: hidden; }
 .buka-slide .bingkai { pointer-events: none; }

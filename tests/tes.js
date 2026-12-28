@@ -9,7 +9,7 @@ const kode = DIPAKAI.map(nama => readFileSync(join(AKAR, 'js', nama), 'utf8')).j
   + readFileSync(join(AKAR, 'js', 'keadaan.js'), 'utf8').replaceAll("'use strict';", '');
 const geser = new Function('segarkan', 'jadwalkanSimpan', 'pesan', 'pasangFont', `${kode}
   return { pecahAlinea, LATAR_PUCAT, hexLatar, warnaPermukaan, kontras, susunPromptLayout, susunPromptGaya, bacaLayoutAi, ambilDesignMd, CONTOH_LAYOUT_AI, CONTOH_GAYA_AI, tinggiEfektif, rataDipakai, tulisDesignMd, bacaDesignMd, BRAND_AWAL, LOGO_LAYOUT, penandaSlide, ikutMargin, marginDipakai, pxPeran, pxTeks, judulDariPeran, angkaPoin, nomorSorot, LAYOUT, PERAN, ICON_LUCIDE, KELOMPOK, dariMarkah, ubahRentang, isRentangBersifat, tekankanRentang, teksPolos, terapkanLayout, slideBaru, semuaBlok, semuaDaftar, periksaFile, bungkusDesain,
-    susunPromptRapi, susunPromptRapiSemua, bacaLayoutAiSemua, cekKataSama, susunSlideRapi, bagiLebarKolom, setelGaya, isGayaBeda, resetGaya, isKolomBeda, resetKolom, ubah, undo, redo, tambahBlok, pindahBlok, simpanJadiLayout, pilihLayout, pakaiCoba, gabungBungkus, balikSlide, cerminJarak, cerminKotak, cerminPosisi, cerminRata, cerminTegak, kisiBulan, hariSepekan, tagLayout, isCariCocok, rapikanTag, CONTOH_BLOK_AI, isElemenSah, dariMarkah, latarDipakai, penandaTeks, hapusArea, gandaArea, pindahArea, UKURAN, LAYOUT_KOSONG, TIDAK_MUAT, cocokUkuran, isSlideSiap, keluargaKhusus, karoselBaru, setupUntukBaru, isPenandaAktif, pasangPenanda, lepasPenanda, cerminSudut, jarakHurufDipakai, keadaan: () => ({ karosel, pustaka, aktif, coba, riwayat }) };`)(() => {}, () => {}, () => {}, () => {});
+    susunPromptRapi, susunPromptRapiSemua, bacaLayoutAiSemua, cekKataSama, susunSlideRapi, bagiLebarKolom, setelGaya, isGayaBeda, resetGaya, isKolomBeda, resetKolom, ubah, undo, redo, tambahBlok, pindahBlok, simpanJadiLayout, pilihLayout, pakaiCoba, gabungBungkus, balikSlide, cerminJarak, cerminKotak, cerminPosisi, cerminRata, cerminTegak, kisiBulan, hariSepekan, tagLayout, isCariCocok, rapikanTag, CONTOH_BLOK_AI, isElemenSah, dariMarkah, latarDipakai, penandaTeks, hapusArea, gandaArea, pindahArea, UKURAN, LAYOUT_KOSONG, TIDAK_MUAT, cocokUkuran, isSlideSiap, sembunyikanSlide, urutanTayang, keluargaKhusus, karoselBaru, setupUntukBaru, isPenandaAktif, pasangPenanda, lepasPenanda, cerminSudut, jarakHurufDipakai, keadaan: () => ({ karosel, pustaka, aktif, coba, riwayat }) };`)(() => {}, () => {}, () => {}, () => {});
 const layout = id => geser.LAYOUT.find(l => l.id === id);
 
 // Rich text
@@ -412,6 +412,14 @@ jahat((k, s) => { s.gaya.jarakHuruf = 1e9; });
 jahat(k => { k.setup.nomorDi = 'x'; });
 jahat(k => { k.setup.ukuran = '2:1'; });
 jahat(k => { k.setup.ukuranNomor = 'x'; });
+
+// A hidden slide leaves the numbering of the others
+const jumlahSlide = geser.keadaan().karosel.slide.length;
+geser.sembunyikanSlide(0);
+assert.equal(geser.urutanTayang(1)[0], 0);
+assert.equal(geser.urutanTayang(1)[1].jumlah, jumlahSlide - 1);
+geser.sembunyikanSlide(0);
+assert.equal(geser.urutanTayang(1)[0], 1);
 
 // Offline: the service worker must list every file the app loads
 const sw = readFileSync(join(AKAR, 'sw.js'), 'utf8');

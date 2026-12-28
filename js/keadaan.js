@@ -69,6 +69,13 @@ const slideAktif = () => karosel.slide[aktif];
 const slideTampil = () => coba?.slide || slideAktif();
 const brandAktif = () => pustaka.brand.find(b => b.id === karosel.setup.brand) || pustaka.brand[0];
 const desainAktif = () => ({ setup: karosel.setup, brand: brandAktif(), jumlah: karosel.slide.length });
+const slideTayang = () => karosel.slide.flatMap((s, i) => s.sembunyi ? [] : [i]);
+// Page numbers and first/last marks count only the slides that will be shown. A hidden slide
+// is drawn as if it still held its place.
+function urutanTayang(i) {
+  const tayang = slideTayang();
+  return [tayang.filter(n => n < i).length, { ...desainAktif(), jumlah: tayang.length + (karosel.slide[i].sembunyi ? 1 : 0) }];
+}
 const semuaLayout = () => [...pustaka.layout, ...LAYOUT];
 
 const potret = () => JSON.stringify({ karosel, pustaka, aktif, terpilih });
@@ -353,6 +360,7 @@ function balikSlide(nomor, sumbu) {
 const bukaSlide = i => { aktif = i; coba = terpilih = sisipan = null; if (!slideAktif().layout) tabKiri = 'layout'; segarkan(); };
 const tambahSlide = () => ubah(() => { const { gaya } = slideAktif(); karosel.slide.splice(++aktif, 0, { ...slideBaru(), gaya: { ...gaya, latar: null } }); tabKiri = 'layout'; isSisiKanan = false; coba = terpilih = sisipan = null; });
 const gandaSlide = i => ubah(() => { karosel.slide.splice(i + 1, 0, kembarkanSlide(karosel.slide[i])); aktif = i + 1; coba = terpilih = sisipan = null; });
+const sembunyikanSlide = i => ubah(() => { karosel.slide[i].sembunyi = !karosel.slide[i].sembunyi; });
 const hapusSlide = i => ubah(() => { karosel.slide.splice(i, 1); if (i < aktif || aktif === karosel.slide.length) aktif--; coba = terpilih = sisipan = null; });
 const pindahSlide = (asal, tujuan) => ubah(() => { const [slide] = karosel.slide.splice(asal, 1); karosel.slide.splice(tujuan, 0, slide); aktif = tujuan; coba = terpilih = sisipan = null; });
 

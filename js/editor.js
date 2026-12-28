@@ -41,7 +41,7 @@ function gambarPanggung() {
   const ukuran = UKURAN[karosel.setup.ukuran];
   const lebar = Math.max(120, Math.min(wadah.clientWidth - 48, (wadah.clientHeight - RUANG_PANGGUNG_PX) * ukuran.lebar / ukuran.tinggi));
   if (!slide.layout) return wadah.append(h('div', { class: 'kerangka-kosong', style: { width: `${lebar}px`, height: `${lebar * ukuran.tinggi / ukuran.lebar}px` } }, 'Pick a layout for this slide in Layouts.'));
-  const bingkai = gambarSlide(slide, aktif, desainAktif(), lebar);
+  const bingkai = gambarSlide(slide, ...urutanTayang(aktif), lebar);
   wadah.append(bingkai);
   pasSlide(bingkai);
   cari('peringatan').hidden = bingkai.dataset.muat === 'true';
@@ -195,13 +195,14 @@ function panelLapis() {
 function gambarKecil(slide, i) {
   const ukuran = UKURAN[karosel.setup.ukuran];
   const lebar = TINGGI_STRIP_PX * ukuran.lebar / ukuran.tinggi;
-  return slide.layout ? gambarSlide(slide, i, desainAktif(), lebar) : h('div', { class: 'kerangka-kosong kecil', style: { width: `${lebar}px`, height: `${TINGGI_STRIP_PX}px` } }, String(i + 1));
+  return slide.layout ? gambarSlide(slide, ...urutanTayang(i), lebar) : h('div', { class: 'kerangka-kosong kecil', style: { width: `${lebar}px`, height: `${TINGGI_STRIP_PX}px` } }, String(i + 1));
 }
 function gambarStrip() {
   const strip = cari('strip');
   const gulir = strip.scrollLeft;
-  strip.replaceChildren(...karosel.slide.map((slide, i) => h('div', { class: 'kartu-slide', 'aria-current': String(i === aktif), draggable: 'true', ondragstart: e => mulaiSeret(e, { slide: i }), ...terimaSeret(['slide'], () => { const asal = diseret.slide; diseret = null; if (asal !== i) pindahSlide(asal, i); else segarkan(); }) },
-    tombol(gambarKecil(i === aktif ? slideTampil() : slide, i), () => bukaSlide(i), { class: 'buka-slide', 'aria-label': `Slide ${i + 1}` }),
+  strip.replaceChildren(...karosel.slide.map((slide, i) => h('div', { class: `kartu-slide ${slide.sembunyi ? 'tersembunyi' : ''}`, 'aria-current': String(i === aktif), draggable: 'true', ondragstart: e => mulaiSeret(e, { slide: i }), ...terimaSeret(['slide'], () => { const asal = diseret.slide; diseret = null; if (asal !== i) pindahSlide(asal, i); else segarkan(); }) },
+    tombol(gambarKecil(i === aktif ? slideTampil() : slide, i), () => bukaSlide(i), { class: 'buka-slide', 'aria-label': `Slide ${i + 1}${slide.sembunyi ? ', hidden' : ''}` }),
+    slide.sembunyi && tombolIcon('eye-off', `Show slide ${i + 1}`, () => sembunyikanSlide(i), { class: 'ikon-saja tanda-sembunyi' }),
     tombolIcon('ellipsis-vertical', `Slide ${i + 1} menu`, e => bukaMenuSlide(e.currentTarget, i), { class: 'ikon-saja menu-slide' }))),
   tombol('+ Add slide', tambahSlide, { class: 'tambah' }));
   strip.querySelectorAll('.bingkai').forEach(pasSlide);
@@ -225,9 +226,10 @@ function bukaMenu(pemicu, isiMenu) {
 }
 const bukaMenuSlide = (pemicu, i) => bukaMenu(pemicu, [
   ['Duplicate', () => gandaSlide(i)],
-  ['Flip horizontally', () => balikSlide(i, 'datar'), { disabled: !karosel.slide[i].layout }], ['Flip vertically', () => balikSlide(i, 'tegak'), { disabled: !karosel.slide[i].layout }],
-  ['Move left', () => pindahSlide(i, i - 1), { disabled: i === 0 }], ['Move right', () => pindahSlide(i, i + 1), { disabled: i === karosel.slide.length - 1 }],
-  ['Export this slide', () => eksporPng([i]), { disabled: !isSlideSiap(karosel.slide[i]) }],
+  [karosel.slide[i].sembunyi ? 'Show slide' : 'Hide slide', () => sembunyikanSlide(i)],
+  [], ['Move left', () => pindahSlide(i, i - 1), { disabled: i === 0 }], ['Move right', () => pindahSlide(i, i + 1), { disabled: i === karosel.slide.length - 1 }],
+  [], ['Flip horizontally', () => balikSlide(i, 'datar'), { disabled: !karosel.slide[i].layout }], ['Flip vertically', () => balikSlide(i, 'tegak'), { disabled: !karosel.slide[i].layout }],
+  [], ['Export this slide', () => eksporPng([i]), { disabled: !isSlideSiap(karosel.slide[i]) }],
   [], ['Delete', () => hapusSlide(i), { disabled: karosel.slide.length === 1 }],
 ]);
 
@@ -326,13 +328,13 @@ function pilihIcon(sesudah) {
 }
 // Behaves like Instagram: one slide in view, one step per swipe, arrow or dot.
 function bukaPreview() {
-  const isi = karosel.slide.map((slide, i) => [slide, i]).filter(([slide]) => isSlideSiap(slide));
+  const isi = karosel.slide.map((slide, i) => [slide, i]).filter(([slide]) => isSlideSiap(slide) && !slide.sembunyi);
   if (!isi.length) return pesan('There are no slides to preview yet.');
   const ukuran = UKURAN[karosel.setup.ukuran];
   // Whole pixels, or the scroll position would drift off the slide edges.
   const isMelebar = ukuran.keluarga === 'landscape';
   const lebar = Math.floor(Math.min(isMelebar ? LEBAR_PREVIEW_LEBAR_MAKS_PX : LEBAR_PREVIEW_MAKS_PX, innerWidth - 64, (innerHeight - RUANG_PREVIEW_PX) * ukuran.lebar / ukuran.tinggi));
-  const geseran = h('div', { class: 'geseran', style: { width: `${lebar}px` }, tabindex: '0', 'aria-label': 'Swipe through the slides' }, isi.map(([slide, i]) => gambarSlide(slide, i, desainAktif(), lebar, 'akhir')));
+  const geseran = h('div', { class: 'geseran', style: { width: `${lebar}px` }, tabindex: '0', 'aria-label': 'Swipe through the slides' }, isi.map(([slide, i]) => gambarSlide(slide, ...urutanTayang(i), lebar, 'akhir')));
   let tujuan = 0;
   const nomorTampil = () => Math.round(geseran.scrollLeft / lebar);
   const pindah = nomor => {
@@ -443,7 +445,7 @@ const bukaMenuFile = pemicu => bukaMenu(pemicu, [
   h('small', { class: 'versi' }, `Geser ${VERSI_APLIKASI}`),
 ]);
 function bukaMenuExport(pemicu) {
-  const siap = karosel.slide.flatMap((s, i) => isSlideSiap(s) ? [i] : []);
+  const siap = slideTayang().filter(i => isSlideSiap(karosel.slide[i]));
   bukaMenu(pemicu, [['This slide as PNG', () => eksporPng([aktif]), { disabled: !isSlideSiap(slideAktif()) }], [`All slides (${siap.length} PNG in a ZIP)`, () => eksporPng(siap), { disabled: !siap.length }]]);
 }
 const jumlahKosong = slide => semuaBlok(slide).filter(b => !b.sembunyi && !isTerisi(b)).length;
@@ -456,12 +458,12 @@ function eksporPng(nomorSlide) {
 }
 async function jalankanEkspor(nomorSlide) {
   cari('export').disabled = true;
-  const desain = desainAktif(), nama = namaBerkas(karosel.nama);
+  const nama = namaBerkas(karosel.nama);
   try {
     const gambar = [];
     for (const [urutan, i] of nomorSlide.entries()) {
       pesan(`Creating image ${urutan + 1} of ${nomorSlide.length}...`);
-      gambar.push({ name: `${nama}-${String(i + 1).padStart(2, '0')}.png`, blob: await gambarPng(karosel.slide[i], i, desain) });
+      gambar.push({ name: `${nama}-${String(urutanTayang(i)[0] + 1).padStart(2, '0')}.png`, blob: await gambarPng(karosel.slide[i], ...urutanTayang(i)) });
     }
     if (gambar.length === 1) unduh(gambar[0].blob, gambar[0].name);
     else unduh(createZip(await Promise.all(gambar.map(async g => ({ name: g.name, bytes: new Uint8Array(await g.blob.arrayBuffer()) })))), `${nama}.zip`);
