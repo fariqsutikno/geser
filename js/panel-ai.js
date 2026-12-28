@@ -18,6 +18,15 @@ function bukaDialogAi({ judul, ide, contohKeinginan, isian = [], labelTambah = t
   const keterangan = h('p', { role: 'status', class: 'petunjuk' });
   const galat = h('p', { class: 'galat', role: 'alert' });
   const hasil = h('div', { class: 'hasil-ai' });
+  // Some refusals are technical, so hand them to the AI that wrote the answer.
+  const labeliSalinGalat = teks => tombolSalinGalat.replaceChildren(gambarIcon('copy'), teks);
+  const tombolSalinGalat = tombol('', async () => {
+    try {
+      await navigator.clipboard.writeText(t('Geser refused your answer: {0} Fix it and send the whole answer again.', galat.textContent));
+      labeliSalinGalat(t('Copied. Paste it into your AI chat.'));
+    } catch { keterangan.textContent = ''; galat.after(h('p', { class: 'petunjuk catatan-salin' }, t('Couldn’t reach the clipboard. Select the error above and copy it.'))); }
+  }, { class: 'berikon' });
+  tombolSalinGalat.hidden = true;
   const tombolTambah = tombol(labelTambah, () => simpan(), { class: 'utama', disabled: true });
   let terbaca = null, jedaPeriksa;
 
@@ -37,12 +46,18 @@ function bukaDialogAi({ judul, ide, contohKeinginan, isian = [], labelTambah = t
   const cek = () => {
     terbaca = null;
     galat.textContent = '';
+    tombolSalinGalat.hidden = true;
+    galat.parentElement.querySelector('.catatan-salin')?.remove();
     hasil.replaceChildren();
     if (jawaban.value.trim()) {
       try {
         terbaca = periksa(jawaban.value);
         hasil.replaceChildren(...terbaca.pratinjau);
-      } catch (salah) { galat.textContent = salah.message; }
+      } catch (salah) {
+        galat.textContent = salah.message;
+        labeliSalinGalat(t('Copy this error for the AI'));
+        tombolSalinGalat.hidden = false;
+      }
     }
     tombolTambah.disabled = !terbaca;
   };
@@ -77,7 +92,7 @@ function bukaDialogAi({ judul, ide, contohKeinginan, isian = [], labelTambah = t
     langkah(2, t('Copy the prompt and paste it in any AI chat'),
       h('p', { class: 'petunjuk' }, t('Have a picture of something you like? Attach the screenshot in the same AI chat together with the prompt. The prompt tells the AI how to turn it into this format.')),
       tombol([gambarIcon('copy'), t('Copy prompt')], salinPrompt, { class: 'berikon' }), keterangan, lipatan),
-    langkah(3, t('Paste the answer'), jawaban, galat, hasil, tombolTambah),
+    langkah(3, t('Paste the answer'), jawaban, galat, tombolSalinGalat, hasil, tombolTambah),
     h('div', { class: 'arah-langkah' }, mundur, posisi, lanjut));
   dialog.classList.add('dialog-ai');
   dialog.addEventListener('close', () => dialog.classList.remove('dialog-ai'), { once: true });

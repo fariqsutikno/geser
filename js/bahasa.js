@@ -131,6 +131,10 @@ const TERJEMAHAN = {
   'Dark bottom': 'Gelap bawah', 'Dark top': 'Gelap atas', 'Dark top and bottom': 'Gelap atas bawah', 'Dark left': 'Gelap kiri', 'Dark edges': 'Gelap tepi', 'Dark top right and bottom left': 'Gelap kanan atas dan kiri bawah', 'Dark top left and bottom right': 'Gelap kiri atas dan kanan bawah', 'Light bottom': 'Terang bawah', 'Light wash': 'Kabut terang', 'Accent bottom': 'Aksen bawah', 'Accent tint': 'Rona aksen', 'Soft blur': 'Buram lembut', 'Blur and dim': 'Buram dan redup', 'Blurred bottom': 'Buram bawah',
   'Top right and bottom left': 'Kanan atas dan kiri bawah', 'Top left and bottom right': 'Kiri atas dan kanan bawah', 'Top and bottom': 'Atas dan bawah', 'Edges': 'Tepi', 'Fade down': 'Pudar ke bawah', 'Corner glow': 'Cahaya sudut', 'Bottom glow': 'Cahaya bawah',
   'dense': 'padat', 'infographic': 'infografis', 'editorial': 'editorial', 'table': 'tabel', 'timeline': 'linimasa', 'calendar': 'kalender', 'giveaway': 'giveaway', 'photo': 'foto', 'chart': 'grafik', 'list': 'daftar', 'quote': 'kutipan', 'two columns': 'dua kolom', 'tips': 'tips', 'pricing': 'harga', 'story': 'story', 'event': 'acara', 'minimal': 'minimal', 'dark': 'gelap',
+  'Copy this error for the AI': 'Salin pesan galat ini untuk AI',
+  'Copied. Paste it into your AI chat.': 'Tersalin. Tempel ke chat AI-mu.',
+  'Couldn’t reach the clipboard. Select the error above and copy it.': 'Clipboard tidak bisa diakses. Pilih pesan galat di atas lalu salin sendiri.',
+  'Geser refused your answer: {0} Fix it and send the whole answer again.': 'Geser menolak jawabanmu: {0} Perbaiki lalu kirim lagi seluruh jawabannya.',
   'Giant': 'Raksasa', 'Subtitle': 'Subjudul', 'Small title': 'Judul kecil', 'Large text': 'Teks besar', 'Caption': 'Keterangan',
 };
 

@@ -356,7 +356,8 @@ dialog textarea { width: min(500px, 80vw); max-width: 100%; padding: 8px; resize
 .langkah-ai h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .langkah-ai h3 span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--arang); color: var(--kertas); font-size: 12px; }
 .dialog-ai textarea { width: 100%; }
-.langkah-ai > button { justify-self: start; min-width: 160px; }
+.langkah-ai > button { justify-self: start; min-width: 160px; min-height: 40px; }
+.langkah-ai > button[hidden] { display: none; }
 .langkah-ai summary { cursor: pointer; color: var(--abu); }
 .langkah-ai details textarea { margin-top: 8px; font: 12px/1.5 ui-monospace, monospace; }
 .hasil-ai { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -366,9 +367,10 @@ dialog textarea { width: min(500px, 80vw); max-width: 100%; padding: 8px; resize
 @media (max-width: 820px) {
   .dialog-ai[data-langkah="1"] .langkah-ai:not(:nth-of-type(1)), .dialog-ai[data-langkah="2"] .langkah-ai:not(:nth-of-type(2)), .dialog-ai[data-langkah="3"] .langkah-ai:not(:nth-of-type(3)) { display: none; }
   .dialog-ai:not([data-langkah="1"]) > :not(.judul-panel, .langkah-ai, .arah-langkah) { display: none; }
-  .arah-langkah { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; position: sticky; bottom: -16px; margin-bottom: -16px; padding: 12px 0 16px; border-top: 1px solid var(--garis); background: var(--kertas); }
+  .arah-langkah { display: grid; grid-template-columns: 104px 1fr 104px; align-items: center; gap: 8px; position: sticky; bottom: -16px; margin-bottom: -16px; padding: 12px 0 24px; border-top: 1px solid var(--garis); background: var(--kertas); }
+  .langkah-ai > button { justify-self: stretch; min-height: 44px; }
   .arah-langkah button { min-height: 44px; }
-  .arah-langkah span { font-size: 12px; color: var(--abu); }
+  .arah-langkah span { text-align: center; font-size: 12px; color: var(--abu); }
 }
 /* A phone gets every dialog as a drawer from the bottom. It stays a modal dialog, so focus and Escape still work. */
 @media (max-width: 820px) {
