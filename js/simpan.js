@@ -57,7 +57,7 @@ async function muatBerkas() {
 async function siapkanFoto(file) {
   const contoh = new Image();
   contoh.src = URL.createObjectURL(file);
-  try { await contoh.decode(); } catch { throw new Error('Can’t read that image. Use JPG, PNG, WebP or SVG.'); } finally { URL.revokeObjectURL(contoh.src); }
+  try { await contoh.decode(); } catch { throw new Error(t('Can’t read that image. Use JPG, PNG, WebP or SVG.')); } finally { URL.revokeObjectURL(contoh.src); }
   const perkecilan = SISI_FOTO_MAKS_PX / Math.max(contoh.naturalWidth, contoh.naturalHeight);
   if (perkecilan >= 1 || file.type === 'image/svg+xml') return file;
   const kanvas = new OffscreenCanvas(Math.round(contoh.naturalWidth * perkecilan), Math.round(contoh.naturalHeight * perkecilan));
@@ -97,7 +97,7 @@ async function siapkanFont(file) {
   const isi = await file.arrayBuffer();
   const nama = file.name.replace(/\.[^.]+$/, '');
   const keluarga = nama.split(/[-_[]/)[0].replace(/([a-z])([A-Z])/g, '$1 $2') || 'Font';
-  try { await new FontFace('geser-uji', isi).load(); } catch { throw new Error(`Can’t read ${file.name}. Use TTF, OTF, WOFF or WOFF2.`); }
+  try { await new FontFace('geser-uji', isi).load(); } catch { throw new Error(t('Can’t read {0}. Use TTF, OTF, WOFF or WOFF2.', file.name)); }
   const isVariabel = isFontVariabel(new DataView(isi)) || /variable|wght/i.test(nama);
   const tebal = isVariabel ? '100 900' : String(KETEBALAN.find(([pola]) => pola.test(nama))?.[1] || 400);
   return { keluarga, ragam: { berkas: await tambahBerkas(new Blob([isi], { type: 'font/ttf' })), tebal, miring: /italic|oblique/i.test(nama) } };
@@ -137,9 +137,9 @@ async function buatFile(karosel, pustaka) {
 
 function periksaFile(teksFile) {
   let isi;
-  try { isi = JSON.parse(teksFile); } catch { throw new Error('This isn’t a Geser file.'); }
-  if (isi?.format !== 'geser') throw new Error('This isn’t a Geser file.');
-  if (isi.versi > VERSI_FILE) throw new Error('This file was made with a newer version of Geser.');
+  try { isi = JSON.parse(teksFile); } catch { throw new Error(t('This isn’t a Geser file.')); }
+  if (isi?.format !== 'geser') throw new Error(t('This isn’t a Geser file.'));
+  if (isi.versi > VERSI_FILE) throw new Error(t('This file was made with a newer version of Geser.'));
   const isBlokSah = b => typeof b?.id === 'string' && Object.hasOwn(GAMBAR_JENIS, b.jenis)
     && (b.jenis !== 'teks' || Object.hasOwn(PERAN, b.peran)) && (!b.teks || (Array.isArray(b.teks) && b.teks.every(p => typeof p.isi === 'string')))
     && (b.jenis !== 'daftar' || (b.butir || []).every(poin => Object.values(poin?.kaya || {}).every(runs => Array.isArray(runs) && runs.every(p => typeof p?.isi === 'string'))))
@@ -182,7 +182,7 @@ function periksaFile(teksFile) {
   const isSah = Array.isArray(karosel?.slide) && karosel.slide.length && karosel.slide.every(isSlideSah) && Object.hasOwn(UKURAN, karosel.setup?.ukuran) && isSetupPenandaSah(karosel.setup) && isMarginSah(karosel.setup.margin) && isPenandaSah(karosel.setup.seri) && isPenandaSah(karosel.setup.akun)
     && Array.isArray(brand) && brand.length === 1 && brand.every(isBrandSah) && Array.isArray(font) && font.every(isFontSah)
     && Object.values(isiBerkas || {}).every(alamat => /^data:(image|font)\//.test(alamat));
-  if (!isSah) throw new Error('This file is damaged and can’t be opened.');
+  if (!isSah) throw new Error(t('This file is damaged and can’t be opened.'));
   return isi;
 }
 

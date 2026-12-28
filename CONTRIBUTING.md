@@ -26,6 +26,7 @@ Geser saves designs in the browser. Back up anything you care about as a .geser 
 
 - No build step and no dependencies. Scripts live in `js/`, styles in `css/`, tests in `tests/`. Plain scripts that share one global scope. The order of the `<script>` tags in `index.html` matters.
 - Names in the code are Indonesian. Interface text and comments are in English.
+- Wrap interface text in `t()` and add the Indonesian line to `js/bahasa.js`. Use `{0}` for values. Slide contents, sample text and AI prompts are not translated.
 - User text goes into the page as text nodes only (`h()` does this for you). Do not use `innerHTML`.
 - Set styles from data with `gayai()`, one property at a time, so an imported file cannot add other CSS.
 - Imported files are untrusted. Validate them where they are read (`periksaFile`, `bacaDesignMd`).

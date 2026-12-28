@@ -13,7 +13,7 @@ const KELOMPOK_HIERARKI = [['raksasa', 'judul', 'subjudul', 'judulkecil'], ['bes
 const salin = isi => structuredClone(isi);
 const idBaru = () => crypto.randomUUID();
 const slideBaru = () => ({ id: idBaru(), layout: null, latarLayout: null, logo: null, gaya: { ...GAYA_AWAL }, zona: [], simpanan: [] });
-const karoselBaru = setup => ({ id: idBaru(), nama: 'Untitled', diubah: Date.now(), setup: { ...SETUP_AWAL, ...SETUP_BARU, ...setup }, slide: [slideBaru()] });
+const karoselBaru = setup => ({ id: idBaru(), nama: t('Untitled'), diubah: Date.now(), setup: { ...SETUP_AWAL, ...SETUP_BARU, ...setup }, slide: [slideBaru()] });
 
 // ---- Markers: the optional things on every slide ----
 // Their names in setup and on a slide, and the corner each one asks for first.
@@ -248,7 +248,7 @@ function pakaiCoba(cara) {
     else karosel.slide[aktif] = slide;
     if (cara === 'semua') karosel.slide.forEach(s => { s.gaya = { ...slide.gaya }; });
   });
-  pesan({ baru: 'Added as a new slide. The original is unchanged.', semua: 'Style applied to all slides.', ganti: 'Slide replaced.' }[cara]);
+  pesan(t({ baru: 'Added as a new slide. The original is unchanged.', semua: 'Style applied to all slides.', ganti: 'Slide replaced.' }[cara]));
 }
 
 function simpanJadiLayout(nama) {
@@ -285,7 +285,7 @@ function tambahBlok(widget, tujuan = sisipan) {
   const slide = slideAktif();
   const nomorArea = nomorAreaTerpilih() ?? 0;
   const tempat = tujuan || { daftarId: `z${nomorArea}`, posisi: slide.zona[nomorArea].blok.length };
-  if (widget.startsWith('kolom') && isDalamKolom(tempat.daftarId)) return pesan('Columns can’t go inside columns.');
+  if (widget.startsWith('kolom') && isDalamKolom(tempat.daftarId)) return pesan(t('Columns can’t go inside columns.'));
   ubah(() => {
     const blok = beriId(WIDGET[widget][2]());
     semuaDaftar(slide).find(d => d.id === tempat.daftarId).blok.splice(tempat.posisi, 0, blok);
@@ -296,7 +296,7 @@ function pindahBlok(id, tujuan) {
   const slide = slideAktif();
   const asal = letak(slide, id);
   if (!asal || tujuan.daftarId.startsWith(`${id}.`)) return;
-  if (asal.isi.kolom && isDalamKolom(tujuan.daftarId)) return pesan('Columns can’t go inside columns.');
+  if (asal.isi.kolom && isDalamKolom(tujuan.daftarId)) return pesan(t('Columns can’t go inside columns.'));
   ubah(() => {
     asal.blok.splice(asal.posisi, 1);
     const posisi = tujuan.daftarId === asal.daftarId && tujuan.posisi > asal.posisi ? tujuan.posisi - 1 : tujuan.posisi;
@@ -321,7 +321,7 @@ const areaTerpilih = () => slideAktif().zona[nomorAreaTerpilih()] || null;
 // Content the user wrote is kept aside when its area goes.
 function hapusArea(nomor) {
   const slide = slideAktif();
-  if (slide.zona.length === 1) return pesan('A slide needs at least one area.');
+  if (slide.zona.length === 1) return pesan(t('A slide needs at least one area.'));
   ubah(() => {
     const [area] = slide.zona.splice(nomor, 1);
     slide.simpanan.push(...semuaBlok({ zona: [area] }).filter(isIsiPengguna));
@@ -372,7 +372,7 @@ function gabungBungkus({ karosel: karoselMasuk, brand, font }, isBrandLokalMenan
     const lokal = pustaka.brand.find(ada => ada.id === b.id);
     if (!lokal) pustaka.brand.push(b);
     else if (!isBrandLokalMenang && JSON.stringify(lokal) !== JSON.stringify(b)) {
-      brandSalinan = { ...b, id: idBaru(), nama: `${b.nama} (from file)` };
+      brandSalinan = { ...b, id: idBaru(), nama: t('{0} (from file)', b.nama) };
       pustaka.brand.push(brandSalinan);
       masuk.setup.brand = brandSalinan.id;
     }

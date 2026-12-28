@@ -5,16 +5,16 @@
 const LEBAR_PRATINJAU_AI = 240;
 const JEDA_PERIKSA_MS = 250;
 const TOLERANSI_TABRAKAN_PX = 1;
-const IDE_LAYOUT = ['Three reasons with an icon each and a button at the bottom', 'A price table for three services with terms underneath', 'A giveaway: the prize, four steps to join, and the deadline', 'A four week plan as a timeline', 'Before and after, as two speech bubbles'];
-const IDE_GAYA = ['Calm earthy colors for a gardening account', 'Bold red and white for a campus news page', 'Soft pastel for a parenting account', 'Black, white and one yellow accent for design tips'];
-const JUMLAH_TEKS_AI = { bebas: 'Any', sedikit: '1 to 3', sedang: '4 to 6', banyak: '7 or more' };
-const PADAT_AI = { bebas: 'Any', lega: 'Airy, a few words', sedang: 'Balanced', padat: 'Dense, a lot to read' };
+const IDE_LAYOUT = [t('Three reasons with an icon each and a button at the bottom'), t('A price table for three services with terms underneath'), t('A giveaway: the prize, four steps to join, and the deadline'), t('A four week plan as a timeline'), t('Before and after, as two speech bubbles')];
+const IDE_GAYA = [t('Calm earthy colors for a gardening account'), t('Bold red and white for a campus news page'), t('Soft pastel for a parenting account'), t('Black, white and one yellow accent for design tips')];
+const JUMLAH_TEKS_AI = { bebas: t('Any'), sedikit: t('1 to 3'), sedang: t('4 to 6'), banyak: t('7 or more') };
+const PADAT_AI = { bebas: t('Any'), lega: t('Airy, a few words'), sedang: t('Balanced'), padat: t('Dense, a lot to read') };
 
-function bukaDialogAi({ judul, ide, contohKeinginan, isian = [], labelTambah = 'Add', susunPrompt, periksa, tambah, pilihCakupan, keinginanAwal = '' }) {
-  const keinginan = h('textarea', { rows: 4, placeholder: contohKeinginan, 'aria-label': 'What you want' });
+function bukaDialogAi({ judul, ide, contohKeinginan, isian = [], labelTambah = t('Add'), susunPrompt, periksa, tambah, pilihCakupan, keinginanAwal = '' }) {
+  const keinginan = h('textarea', { rows: 4, placeholder: contohKeinginan, 'aria-label': t('What you want') });
   keinginan.value = keinginanAwal;
-  const jawaban = h('textarea', { rows: 8, 'aria-label': 'The AI’s answer', placeholder: 'Paste the AI’s whole answer here' });
-  const pratinjauPrompt = h('textarea', { rows: 8, readonly: true, 'aria-label': 'Prompt' });
+  const jawaban = h('textarea', { rows: 8, 'aria-label': t('The AI’s answer'), placeholder: t('Paste the AI’s whole answer here') });
+  const pratinjauPrompt = h('textarea', { rows: 8, readonly: true, 'aria-label': t('Prompt') });
   const keterangan = h('p', { role: 'status', class: 'petunjuk' });
   const galat = h('p', { class: 'galat', role: 'alert' });
   const hasil = h('div', { class: 'hasil-ai' });
@@ -27,11 +27,11 @@ function bukaDialogAi({ judul, ide, contohKeinginan, isian = [], labelTambah = '
     segarkanPrompt();
     try {
       await navigator.clipboard.writeText(pratinjauPrompt.value);
-      keterangan.textContent = 'Prompt copied. Paste it into your AI chat.';
+      keterangan.textContent = t('Prompt copied. Paste it into your AI chat.');
     } catch {
       lipatan.open = true;
       pratinjauPrompt.select();
-      keterangan.textContent = 'Couldn’t reach the clipboard. Copy the selected text yourself.';
+      keterangan.textContent = t('Couldn’t reach the clipboard. Copy the selected text yourself.');
     }
   };
   const cek = () => {
@@ -54,30 +54,30 @@ function bukaDialogAi({ judul, ide, contohKeinginan, isian = [], labelTambah = '
   };
   jawaban.oninput = () => { clearTimeout(jedaPeriksa); jedaPeriksa = setTimeout(cek, JEDA_PERIKSA_MS); };
   keinginan.oninput = segarkanPrompt;
-  const lipatan = h('details', { ontoggle: segarkanPrompt }, h('summary', {}, 'See the prompt'), pratinjauPrompt);
+  const lipatan = h('details', { ontoggle: segarkanPrompt }, h('summary', {}, t('See the prompt')), pratinjauPrompt);
   const langkah = (nomor, namaLangkah, ...isi) => h('section', { class: 'langkah-ai' }, h('h3', {}, h('span', {}, String(nomor)), namaLangkah), isi);
   // A phone shows one step per screen; a wide screen shows all three and hides these buttons.
   const keLangkah = nomor => {
     dialog.dataset.langkah = nomor;
-    posisi.textContent = `Step ${nomor} of 3`;
+    posisi.textContent = t('Step {0} of 3', nomor);
     mundur.disabled = nomor === 1;
     lanjut.hidden = nomor === 3;
     dialog.scrollTop = 0;
   };
-  const mundur = tombol('Back', () => keLangkah(Number(dialog.dataset.langkah) - 1));
-  const lanjut = tombol('Next', () => keLangkah(Number(dialog.dataset.langkah) + 1), { class: 'utama' });
+  const mundur = tombol(t('Back'), () => keLangkah(Number(dialog.dataset.langkah) - 1));
+  const lanjut = tombol(t('Next'), () => keLangkah(Number(dialog.dataset.langkah) + 1), { class: 'utama' });
   const posisi = h('span', { role: 'status' });
   const dialog = bukaDialog(judul,
     pilihCakupan?.(() => keinginan.value),
-    h('p', {}, 'Geser has no AI inside and sends nothing anywhere. You copy a prompt, paste it into any AI chat you like, and bring the answer back.'),
-    langkah(1, 'Describe it',
+    h('p', {}, t('Geser has no AI inside and sends nothing anywhere. You copy a prompt, paste it into any AI chat you like, and bring the answer back.')),
+    langkah(1, t('Describe it'),
       keinginan,
-      h('div', { class: 'cip-baris' }, ide.map(x => tombol(x, () => { keinginan.value = x; segarkanPrompt(); }, { class: 'cip' }))),
+      h('div', { class: 'cip-baris' }, ide.map(x => t(x)).map(x => tombol(x, () => { keinginan.value = x; segarkanPrompt(); }, { class: 'cip' }))),
       isian.length > 0 && h('div', { class: 'dua-kolom' }, isian.map(([namaIsian, pilihanIsian, setel]) => pilihanTurun(namaIsian, pilihanIsian, 'bebas', x => { setel(x); segarkanPrompt(); })))),
-    langkah(2, 'Copy the prompt and paste it in any AI chat',
-      h('p', { class: 'petunjuk' }, 'Have a picture of something you like? Attach the screenshot in the same AI chat together with the prompt. The prompt tells the AI how to turn it into this format.'),
-      tombol([gambarIcon('copy'), 'Copy prompt'], salinPrompt, { class: 'berikon' }), keterangan, lipatan),
-    langkah(3, 'Paste the answer', jawaban, galat, hasil, tombolTambah),
+    langkah(2, t('Copy the prompt and paste it in any AI chat'),
+      h('p', { class: 'petunjuk' }, t('Have a picture of something you like? Attach the screenshot in the same AI chat together with the prompt. The prompt tells the AI how to turn it into this format.')),
+      tombol([gambarIcon('copy'), t('Copy prompt')], salinPrompt, { class: 'berikon' }), keterangan, lipatan),
+    langkah(3, t('Paste the answer'), jawaban, galat, hasil, tombolTambah),
     h('div', { class: 'arah-langkah' }, mundur, posisi, lanjut));
   dialog.classList.add('dialog-ai');
   dialog.addEventListener('close', () => dialog.classList.remove('dialog-ai'), { once: true });
@@ -135,17 +135,17 @@ function pratinjauSlide(slide, desain) {
 function bukaAiLayout() {
   const pilihanAi = {};
   bukaDialogAi({
-    judul: 'Create a layout with AI', ide: IDE_LAYOUT, contohKeinginan: 'For example: three reasons with an icon each, and a button at the bottom',
-    isian: [['Text blocks', JUMLAH_TEKS_AI, x => { pilihanAi.jumlahTeks = x; }], ['How dense', PADAT_AI, x => { pilihanAi.kepadatan = x; }]],
+    judul: t('Create a layout with AI'), ide: IDE_LAYOUT, contohKeinginan: t('For example: three reasons with an icon each, and a button at the bottom'),
+    isian: [[t('Text blocks'), JUMLAH_TEKS_AI, x => { pilihanAi.jumlahTeks = x; }], [t('How dense'), PADAT_AI, x => { pilihanAi.kepadatan = x; }]],
     susunPrompt: keinginan => susunPromptLayout(keinginan, { ...pilihanAi, ukuran: karosel.setup.ukuran }),
     periksa(teksJawaban) {
       const tata = bacaLayoutAi(teksJawaban);
-      if (!isSlideTergambar(terapkanLayout(slideBaru(), tata))) throw new Error('This layout doesn’t fit on the slide. Ask the AI for bigger areas or less text, then paste again.');
-      const nama = h('input', { value: tata.nama, maxlength: BATAS_AI.nama, 'aria-label': 'Layout name' });
-      const tag = h('input', { value: (tata.tag || []).join(', '), placeholder: 'For example: giveaway, tips', 'aria-label': 'Tags' });
+      if (!isSlideTergambar(terapkanLayout(slideBaru(), tata))) throw new Error(t('This layout doesn’t fit on the slide. Ask the AI for bigger areas or less text, then paste again.'));
+      const nama = h('input', { value: tata.nama, maxlength: BATAS_AI.nama, 'aria-label': t('Layout name') });
+      const tag = h('input', { value: (tata.tag || []).join(', '), placeholder: t('For example: giveaway, tips'), 'aria-label': t('Tags') });
       return { tata, nama, tag, pratinjau: [pratinjauSlide(terapkanLayout(slideBaru(), tata), desainAktif()), h('div', { class: 'tumpuk' },
-        h('label', { class: 'grup' }, h('span', {}, 'Name'), nama), h('label', { class: 'grup' }, h('span', {}, 'Tags, separated by commas'), tag),
-        h('p', { class: 'petunjuk' }, `Found automatically: ${tagLayout({ ...tata, kelompok: 'sendiri' }).join(', ') || 'none'}.`))] };
+        h('label', { class: 'grup' }, h('span', {}, t('Name')), nama), h('label', { class: 'grup' }, h('span', {}, t('Tags, separated by commas')), tag),
+        h('p', { class: 'petunjuk' }, t('Found automatically: {0}.', tagLayout({ ...tata, kelompok: 'sendiri' }).map(tag => t(tag)).join(', ') || t('none'))))] };
     },
     tambah({ tata, nama, tag }) {
       const namaBaru = nama.value.trim() || tata.nama;
@@ -153,25 +153,25 @@ function bukaAiLayout() {
       filterKelompok = 'sendiri';
       const untuk = keluargaKhusus(karosel.setup.ukuran);
       ubah(() => { pustaka.layout.unshift({ ...tata, nama: namaBaru, tag: rapikanTag(tag.value), id: idBaru(), kelompok: 'sendiri', ...(untuk && { untuk }) }); tabKiri = 'layout'; });
-      pesan(`${namaBaru} added under Mine.`);
+      pesan(t('{0} added under Mine.', namaBaru));
     },
   });
 }
 
-const IDE_RAPI = ['Make the main point stand out more', 'Put side notes in a small box', 'Add one icon'];
+const IDE_RAPI = [t('Make the main point stand out more'), t('Put side notes in a small box'), t('Add one icon')];
 
 function rapikanDenganTata(slide, tata) {
   cekKataSama(slide, tata);
   const rapi = susunSlideRapi(slide, tata);
   letakkanKartuDiBawahJudul(rapi);
-  if (!isSlideTergambar(rapi)) throw new Error('Areas overlap or the text doesn’t fit. Tell the AI: “the areas overlap, stack the text in one area”, then paste again.');
+  if (!isSlideTergambar(rapi)) throw new Error(t('Areas overlap or the text doesn’t fit. Tell the AI: “the areas overlap, stack the text in one area”, then paste again.'));
   return { rapi };
 }
 
 function bukaAiRapiSatu(pilihan) {
   const slide = slideAktif();
   bukaDialogAi({
-    ...pilihan, judul: 'Tidy with AI', ide: IDE_RAPI, contohKeinginan: 'Optional: what should stand out. You can leave this empty.', labelTambah: 'Use on this slide',
+    ...pilihan, judul: t('Tidy with AI'), ide: IDE_RAPI, contohKeinginan: t('Optional: what should stand out. You can leave this empty.'), labelTambah: t('Use on this slide'),
     susunPrompt: keinginan => susunPromptRapi(keinginan, slide, { ukuran: karosel.setup.ukuran }),
     periksa(teksJawaban) {
       const tata = bacaLayoutAi(teksJawaban);
@@ -182,28 +182,28 @@ function bukaAiRapiSatu(pilihan) {
   });
 }
 
-const CAKUPAN_RAPI = { ini: 'This slide', semua: 'All slides' };
+const CAKUPAN_RAPI = { ini: t('This slide'), semua: t('All slides') };
 // Switching reopens the dialog for the other scope and keeps what was typed. A slide without text offers no choice.
 function bukaAiRapi(cakupan = isiUntukAi(slideAktif()).length ? 'ini' : 'semua', keinginanAwal = '') {
   const pilihCakupan = bacaKeinginan => isiUntukAi(slideAktif()).length > 0
-    && ruas('Which slides', CAKUPAN_RAPI, cakupan, baru => bukaAiRapi(baru, bacaKeinginan()));
+    && ruas(t('Which slides'), CAKUPAN_RAPI, cakupan, baru => bukaAiRapi(baru, bacaKeinginan()));
   (cakupan === 'semua' ? bukaAiRapiSemua : bukaAiRapiSatu)({ pilihCakupan, keinginanAwal });
 }
 
 function bukaAiRapiSemua(pilihan) {
   const sasaran = karosel.slide.map((slide, i) => ({ slide, i })).filter(({ slide }) => isiUntukAi(slide).length);
   bukaDialogAi({
-    ...pilihan, judul: 'Tidy with AI', ide: IDE_RAPI, contohKeinginan: 'Optional: what should stand out. You can leave this empty.', labelTambah: 'Use on all ready slides',
+    ...pilihan, judul: t('Tidy with AI'), ide: IDE_RAPI, contohKeinginan: t('Optional: what should stand out. You can leave this empty.'), labelTambah: t('Use on all ready slides'),
     susunPrompt: keinginan => susunPromptRapiSemua(keinginan, sasaran.map(s => s.slide), { ukuran: karosel.setup.ukuran }),
     periksa(teksJawaban) {
       const siap = [], gagal = [];
       // One bad slide must not throw away the others, so each is checked on its own.
       bacaLayoutAiSemua(teksJawaban, sasaran.length).forEach((baca, n) => {
         const { slide, i } = sasaran[n];
-        try { siap.push({ i, ...rapikanDenganTata(slide, baca()) }); } catch (salah) { gagal.push(`Slide ${i + 1} stays as it is: ${salah.message}`); }
+        try { siap.push({ i, ...rapikanDenganTata(slide, baca()) }); } catch (salah) { gagal.push(t('Slide {0} stays as it is: {1}', i + 1, salah.message)); }
       });
       if (!siap.length) throw new Error(gagal.join(' '));
-      return { siap, pratinjau: [...siap.map(({ rapi, i }) => h('figure', {}, pratinjauSlide(rapi, desainAktif()), h('figcaption', { class: 'petunjuk' }, `Slide ${i + 1}`))), h('ul', { class: 'galat' }, gagal.map(g => h('li', {}, g)))] };
+      return { siap, pratinjau: [...siap.map(({ rapi, i }) => h('figure', {}, pratinjauSlide(rapi, desainAktif()), h('figcaption', { class: 'petunjuk' }, t('Slide {0}', i + 1)))), h('ul', { class: 'galat' }, gagal.map(g => h('li', {}, g)))] };
     },
     tambah({ siap }) { ubah(() => { for (const { i, rapi } of siap) karosel.slide[i] = rapi; terpilih = sisipan = coba = null; }); },
   });
@@ -211,7 +211,7 @@ function bukaAiRapiSemua(pilihan) {
 
 function bukaAiGaya() {
   bukaDialogAi({
-    judul: 'Create a style with AI', ide: IDE_GAYA, contohKeinginan: 'For example: calm, earthy colors for a gardening account',
+    judul: t('Create a style with AI'), ide: IDE_GAYA, contohKeinginan: t('For example: calm, earthy colors for a gardening account'),
     susunPrompt: susunPromptGaya,
     periksa(teksJawaban) {
       const isiDesignMd = ambilDesignMd(teksJawaban);
@@ -222,8 +222,8 @@ function bukaAiGaya() {
       const contoh = terapkanLayout(slideBaru(), LAYOUT.find(l => l.id === 'isi-title-and-body'));
       return { isiDesignMd, pratinjau: [pratinjauSlide(contoh, { setup, brand, jumlah: 5 }), h('div', { class: 'tumpuk' },
         h('strong', {}, gaya.nama),
-        h('div', { class: 'palet' }, Object.entries(brand.warna).map(([id, hex]) => h('i', { style: { 'background-color': hex }, title: LATAR[id] }))),
-        h('p', { class: 'petunjuk' }, 'Adding creates a new brand and applies it. Your current brands stay.'))] };
+        h('div', { class: 'palet' }, Object.entries(brand.warna).map(([id, hex]) => h('i', { style: { 'background-color': hex }, title: t(LATAR[id]) }))),
+        h('p', { class: 'petunjuk' }, t('Adding creates a new brand and applies it. Your current brands stay.')))] };
     },
     tambah: ({ isiDesignMd }) => terapkanGaya(isiDesignMd),
   });

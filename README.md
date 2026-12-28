@@ -25,7 +25,7 @@ No account, no upload, no packages to install. *Geser* is Indonesian for "swipe"
 
 ## Cara pakai (Bahasa Indonesia)
 
-Geser dipakai untuk membuat carousel, story, dan slide di komputer sendiri. Tampilannya berbahasa Inggris.
+Geser dipakai untuk membuat carousel, story, dan slide di komputer sendiri. Tampilannya berbahasa Inggris; untuk bahasa Indonesia, buka menu kiri atas lalu pilih **Language > Indonesia**.
 
 ### Cara 1: buka di web (paling gampang)
 

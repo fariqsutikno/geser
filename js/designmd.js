@@ -128,7 +128,7 @@ function hexPenuh(nilai) {
 // Returns names for fonts and logos, not ids: the caller matches them with what this library has.
 function bacaDesignMd(isiFile) {
   const bagian = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)/.exec(isiFile);
-  if (!bagian) throw new Error('This isn’t a DESIGN.md file. It should start with a --- block.');
+  if (!bagian) throw new Error(t('This isn’t a DESIGN.md file. It should start with a --- block.'));
   const token = bacaYaml(bagian[1].split(/\r?\n/));
   const warnaFile = Object(token.colors);
   const warna = {};
@@ -136,7 +136,7 @@ function bacaDesignMd(isiFile) {
     const hex = [nama, ...WARNA_LUAR[id]].map(n => hexPenuh(warnaFile[n])).find(Boolean);
     if (hex) warna[id] = hex;
   }
-  if (!Object.keys(warna).length) throw new Error('No usable colors in this file. Geser reads hex colors such as primary: "#0A8F63".');
+  if (!Object.keys(warna).length) throw new Error(t('No usable colors in this file. Geser reads hex colors such as primary: "#0A8F63".'));
   const tipografi = Object(token.typography);
   const font = {};
   for (const [bagianFont, pola] of Object.entries(FONT_LUAR)) {
@@ -148,7 +148,7 @@ function bacaDesignMd(isiFile) {
   const judulPx = geser ? parseFloat(tipografi.title?.fontSize) : NaN;
   const logo = [...bagian[2].matchAll(/!\[([^\]\n]*)\]\((data:image\/[\w.+-]+;base64,[\w+/=]+)(?: "on dark: ([^"\n]*)")?\)/g)].map(([, nama, alamat, pasangan]) => ({ nama: nama || 'Logo', alamat, pasangan }));
   return {
-    nama: (typeof token.name === 'string' && token.name.trim().slice(0, 40)) || 'Imported style', warna, font, logo, ...bacaPerPeran(tipografi),
+    nama: (typeof token.name === 'string' && token.name.trim().slice(0, 40)) || t('Imported style'), warna, font, logo, ...bacaPerPeran(tipografi),
     judulPx: Number.isFinite(judulPx) ? judulDariPeran('judul', judulPx) : undefined,
     setup: geser ? bacaSetupMd(geser) : {}, namaLogo: geser?.logo,
   };

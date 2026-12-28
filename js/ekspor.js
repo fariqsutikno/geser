@@ -3,7 +3,7 @@
 const cacheAlamat = new Map();
 function alamatTertanam(alamat) {
   if (!cacheAlamat.has(alamat)) cacheAlamat.set(alamat, fetch(alamat).then(jawaban => {
-    if (!jawaban.ok) throw new Error(`Can’t read ${alamat}`);
+    if (!jawaban.ok) throw new Error(t('Can’t read {0}', alamat));
     return jawaban.blob();
   }).then(keDataUrl));
   return cacheAlamat.get(alamat);
@@ -40,6 +40,6 @@ async function gambarPng(slide, i, desain) {
     await gambar.decode();
     const kanvas = h('canvas', { width: ukuran.lebar, height: ukuran.tinggi });
     kanvas.getContext('2d').drawImage(gambar, 0, 0);
-    return await new Promise((selesai, gagal) => kanvas.toBlob(png => png ? selesai(png) : gagal(new Error('The image could not be created.')), 'image/png'));
+    return await new Promise((selesai, gagal) => kanvas.toBlob(png => png ? selesai(png) : gagal(new Error(t('The image could not be created.'))), 'image/png'));
   } finally { ruang.remove(); }
 }

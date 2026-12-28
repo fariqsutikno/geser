@@ -4,7 +4,7 @@ const { existsSync, readdirSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
 const AKAR = join(__dirname, '..');
-const DIPAKAI = ['icon.js', 'layout.js', 'teks.js', 'slide.js', 'grafik.js', 'elemen.js', 'simpan.js', 'designmd.js', 'prompt.js', 'zip.js'];
+const DIPAKAI = ['bahasa.js', 'icon.js', 'layout.js', 'teks.js', 'slide.js', 'grafik.js', 'elemen.js', 'simpan.js', 'designmd.js', 'prompt.js', 'zip.js'];
 const kode = DIPAKAI.map(nama => readFileSync(join(AKAR, 'js', nama), 'utf8')).join('\n')
   + readFileSync(join(AKAR, 'js', 'keadaan.js'), 'utf8').replaceAll("'use strict';", '');
 const geser = new Function('segarkan', 'jadwalkanSimpan', 'pesan', 'pasangFont', `${kode}
@@ -428,5 +428,14 @@ const dimuat = [...readFileSync(join(AKAR, 'index.html'), 'utf8').matchAll(/(?:s
 const fontAda = readdirSync(join(AKAR, 'fonts')).filter(f => f.endsWith('.ttf')).map(f => `fonts/${f}`);
 assert.deepEqual([...dimuat, ...fontAda].filter(f => !BERKAS_APP.includes(f)), []);
 for (const f of BERKAS_APP) assert(existsSync(join(AKAR, f)), `${f} is listed in sw.js but missing`);
+
+// Every interface text has an Indonesian line, so nothing is left half translated.
+const sumberBahasa = readFileSync(join(AKAR, 'js', 'bahasa.js'), 'utf8');
+const { TERJEMAHAN, t } = new Function(`${sumberBahasa}; return { TERJEMAHAN, t };`)();
+const teksDipakai = readdirSync(join(AKAR, 'js')).filter(nama => nama !== 'bahasa.js')
+  .flatMap(nama => [...readFileSync(join(AKAR, 'js', nama), 'utf8').matchAll(/(?<![\w.])t\('((?:[^'\\]|\\.)*)'/g)].map(cocok => cocok[1]));
+const tanpaTerjemahan = [...teksDipakai, ...geser.LAYOUT.map(l => l.nama), ...Object.values(geser.KELOMPOK)].filter(teks => !Object.hasOwn(TERJEMAHAN, teks));
+assert.deepEqual([...new Set(tanpaTerjemahan)], [], 'add these to js/bahasa.js');
+assert.equal(t('Slide {0}', 3), 'Slide 3', 'English is the default');
 
 console.log('All tests passed.');

@@ -4,7 +4,7 @@
 const BERKAS_APP = [
   './', 'index.html', 'manifest.json', 'assets/ikon.svg', 'styles/default.design.md',
   'css/slide.css', 'css/editor.css',
-  ...['icon', 'layout', 'teks', 'slide', 'grafik', 'elemen', 'simpan', 'designmd', 'prompt', 'zip', 'ekspor', 'keadaan', 'panel', 'panel-elemen', 'panel-ai', 'editor'].map(nama => `js/${nama}.js`),
+  ...['bahasa', 'icon', 'layout', 'teks', 'slide', 'grafik', 'elemen', 'simpan', 'designmd', 'prompt', 'zip', 'ekspor', 'keadaan', 'panel', 'panel-elemen', 'panel-ai', 'editor'].map(nama => `js/${nama}.js`),
   ...['GoogleSans', 'GoogleSansItalic', 'Amiri-Regular', 'Amiri-Bold'].map(nama => `fonts/${nama}.ttf`),
 ];
 const NAMA_CACHE = 'geser';

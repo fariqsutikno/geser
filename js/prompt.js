@@ -217,9 +217,9 @@ ${satu.slice(satu.indexOf('Rules for the text:'))}`;
 
 // Each entry is read by the single-slide reader, so both paths accept exactly the same layouts.
 function bacaLayoutAiSemua(jawaban, jumlah) {
-  if (jawaban.length > BATAS_AI.karakter * jumlah) throw new Error(`That answer is too long. The limit is ${BATAS_AI.karakter * jumlah} characters.`);
+  if (jawaban.length > BATAS_AI.karakter * jumlah) throw new Error(t('That answer is too long. The limit is {0} characters.', BATAS_AI.karakter * jumlah));
   const { slides } = bacaJsonAi(jawaban);
-  if (!Array.isArray(slides) || slides.length !== jumlah) throw new Error(`I expected ${jumlah} layouts under "slides". Ask the AI to send every slide.`);
+  if (!Array.isArray(slides) || slides.length !== jumlah) throw new Error(t('I expected {0} layouts under "slides". Ask the AI to send every slide.', jumlah));
   return slides.map(slide => () => bacaLayoutAi(JSON.stringify(slide)));
 }
 
@@ -237,7 +237,7 @@ function cekKataSama(slide, tata) {
     if (posisi < 0) tambahan.push(kata); else sisa.splice(posisi, 1);
   }
   const sebut = (judul, daftar) => daftar.length ? ` ${judul}: ${daftar.slice(0, 8).join(' ')}.` : '';
-  if (sisa.length || tambahan.length) throw new Error(`The AI changed your text.${sebut('Missing', sisa)}${sebut('Added', tambahan)} Ask it to use your words exactly, then paste again.`);
+  if (sisa.length || tambahan.length) throw new Error(t('The AI changed your text.{0} Ask it to use your words exactly, then paste again.', sebut(t('Missing'), sisa) + sebut(t('Added'), tambahan)));
 }
 
 // ---- Reading answers ----
@@ -408,15 +408,15 @@ function bacaJsonAi(jawaban) {
   const pagar = /```(?:json)?[ \t]*\r?\n([\s\S]*?)```/i.exec(jawaban);
   const sumber = pagar ? pagar[1] : jawaban;
   const awal = sumber.indexOf('{'), akhir = sumber.lastIndexOf('}');
-  if (awal < 0 || akhir < awal) throw new Error('No JSON found. Paste the answer with the { } block in it.');
+  if (awal < 0 || akhir < awal) throw new Error(t('No JSON found. Paste the answer with the { } block in it.'));
   let tulisan;
-  try { tulisan = JSON.parse(sumber.slice(awal, akhir + 1)); } catch (galat) { throw new Error(`The JSON is broken: ${galat.message}`); }
+  try { tulisan = JSON.parse(sumber.slice(awal, akhir + 1)); } catch (galat) { throw new Error(t('The JSON is broken: {0}', galat.message)); }
   return tulisan;
 }
 
 // Returns a layout in the app's own shape, without an id.
 function bacaLayoutAi(jawaban) {
-  if (jawaban.length > BATAS_AI.karakter) throw new Error(`That answer is too long. The limit is ${BATAS_AI.karakter} characters.`);
+  if (jawaban.length > BATAS_AI.karakter) throw new Error(t('That answer is too long. The limit is {0} characters.', BATAS_AI.karakter));
   const tulisan = bacaJsonAi(jawaban);
   periksaKunci(tulisan, ['name', 'columns', 'background', 'areas', 'tags', 'advice'], 'The layout');
   // Advice is only shown, never placed on the slide, so a wrong shape is tidied instead of refusing the layout.
