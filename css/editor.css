@@ -225,7 +225,8 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minma
 #menu hr { border: 0; border-top: 1px solid var(--garis); margin: 4px 0; }
 #dialog { border: 0; border-radius: 12px; padding: 16px; background: var(--kertas); color: var(--arang); width: fit-content; min-width: min(380px, 92vw); max-width: min(560px, 94vw); }
 #dialog::backdrop { background: rgb(36 37 34 / 0.55); }
-#dialog[open] { display: grid; gap: 12px; }
+/* Without minmax(0, …) the column grows to its widest child, such as the icon grid, and overflows a phone. */
+#dialog[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .judul-panel h2 { margin-right: auto; font-size: 15px; }
 dialog input:not([type=color], [type=range]) { width: 100%; }
 dialog textarea { width: min(500px, 80vw); max-width: 100%; padding: 8px; resize: vertical; }
@@ -346,7 +347,6 @@ dialog textarea { width: min(500px, 80vw); max-width: 100%; padding: 8px; resize
 
 /* AI dialog: three numbered steps, every field the same width. */
 #dialog.dialog-ai { width: min(880px, 94vw); max-width: min(880px, 94vw); padding: 24px; gap: 16px; }
-#dialog.dialog-ai[open] { grid-template-columns: minmax(0, 1fr); }
 .langkah-ai { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-top: 16px; border-top: 1px solid var(--garis); }
 .langkah-ai h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .langkah-ai h3 span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--arang); color: var(--kertas); font-size: 12px; }
