@@ -6,7 +6,7 @@
 
 **Make Instagram carousels, stories and presentation slides on your own computer, then export them as PNG.**
 
-Supports Arabic text, with automatic right to left.
+Supports Arabic text, with automatic right to left. The interface is in English or Indonesian.
 
 No account, no upload, no packages to install. *Geser* is Indonesian for "swipe".
 
@@ -15,7 +15,7 @@ No account, no upload, no packages to install. *Geser* is Indonesian for "swipe"
 ![Python 3](https://img.shields.io/badge/python-3-12372A)
 ![306 layouts](https://img.shields.io/badge/layouts-306-12372A)
 
-[Cara pakai](#cara-pakai-bahasa-indonesia) · [Quick start](#quick-start) · [Install](#install-it-and-use-it-offline) · [Features](#features) · [First carousel](#make-your-first-carousel) · [Create with AI](#create-a-layout-with-ai) · [How it works](#how-it-works) · [Contributing](#contributing)
+[Cara pakai](#cara-pakai-bahasa-indonesia) · [Quick start](#quick-start) · [Install](#install-it-and-use-it-offline) · [Features](#features) · [First carousel](#make-your-first-carousel) · [Create with AI](#create-a-layout-with-ai) · [How it works](#how-it-works) · [Changelog](#changelog) · [Contributing](#contributing)
 
 <img src="docs/images/hero.webp" alt="Five finished slides side by side: a photo cover, an article in color bands, a comparison table, a month calendar and a story countdown">
 
@@ -46,6 +46,8 @@ Butuh Python 3 dan browser Chrome, Chromium, atau Brave. Sudah dites di Linux; d
 1. Klik **Setup** untuk memilih ukuran dan brand (warna, font).
 2. Pilih layout di **Layouts**, klik teksnya, lalu ganti dengan tulisanmu.
 3. **+ Add slide** untuk menambah slide, **Preview** untuk melihat, **Export** untuk jadi gambar PNG.
+
+Di HP, panel terbuka sebagai laci dari bawah, dan slide pindah ke atasnya supaya setiap perubahan langsung terlihat.
 
 **Mendukung teks Arab:** arah kanan-ke-kiri otomatis, dengan font Arab sendiri. [Detail di bawah](#arabic-text-and-right-to-left).
 
@@ -108,6 +110,8 @@ Geser memang menyimpan draf sementara di browser, tetapi draf itu hilang kalau d
 - Rotate an element or area, and flip a whole layout sideways or upside down without mirroring words or photos.
 - Undo, redo, and reset buttons that go back to what the layout set.
 - Light, dark or system theme.
+- English or Indonesian: top left menu > **Language**. English is the default. Menus, buttons, messages and layout names change; sample text in layouts and AI prompts stay in English. Switching reloads the page, which clears the undo history.
+- On a phone, panels open as drawers above a tab bar, and the slide moves into the room above the drawer so you see each change.
 
 **Elements:** title, body, label, image, icon (Lucide), number, list, 2 or 3 columns, chart (bars, horizontal bars, line, donut), table, timeline, calendar (month or week), speech bubble, button, line, space and logo.
 
@@ -223,7 +227,7 @@ To host your own copy with GitHub Pages: open **Settings > Pages** in your repos
 5. Press **Preview** to swipe through.
 6. Press **Export**.
 
-The slide menu in the strip duplicates, moves, flips and deletes slides. **My designs** in the top left menu lists your other carousels.
+The slide menu in the strip duplicates, hides, moves, flips and deletes slides. A hidden slide stays editable but is left out of the preview, the export of all slides and the page numbering. **My designs** in the top left menu lists your other carousels.
 
 ## Text-heavy and infographic slides
 
@@ -433,9 +437,48 @@ A photo effect shades the photo but does not change the color of your text. Pick
 <details>
 <summary>Can I use it on a phone?</summary>
 
-The editor has a narrow-screen view, but the server only accepts connections from the same computer, and phones are not tested.
+Yes, through the [hosted copy](https://fariqsutikno.github.io/geser/). The server from `run.py` only accepts connections from the same computer. The phone view has mostly been checked at phone size on a computer, so reports from real devices help.
 
 </details>
+
+## Changelog
+
+The version number is at the bottom of the top left menu.
+
+### 0.4.0 (2026-12-28)
+
+**New**
+
+- Indonesian interface, next to English.
+- **Tidy with AI** for one slide or all slides.
+- Hide and show slides.
+- Phone layout: tab bar with drawers, and AI dialogs step by step.
+- Rich text in lists, and marker alignment.
+- Column width control, an **Auto-fit** switch for each slide, and an icon size slider.
+
+**Improved**
+
+- On a phone, the slide stays in view above an open drawer.
+- Layout filters fold into one button beside the search, and previews fill their columns.
+- **Save slide** is now **Save layout**, the slide menu is grouped, and the light theme is warmer.
+
+**Fixed**
+
+- On a phone, the icon picker and other dialogs no longer run off the screen.
+- On a phone, Setup opens with one header and its drawer closes fully.
+- Line breaks at the end of a text no longer count as paragraphs.
+
+### 0.3.0 (2026-12-26)
+
+- Works offline after one visit, and installs as an app from any static host.
+
+### 0.2.0 (2026-12-26)
+
+- Arabic text, right-to-left slides and six dalil layouts.
+
+### 0.1.0 (2026-12-26)
+
+- First release.
 
 ## Contributing
 

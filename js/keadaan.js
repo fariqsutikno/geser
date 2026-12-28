@@ -2,8 +2,8 @@
 
 const BATAS_RIWAYAT = 100;
 const JEDA_KETIK_MS = 1200;
-// Shown in the menu. Raise it when a release goes out.
-const VERSI_APLIKASI = '1.0';
+// Shown in the menu. Raise it when a release goes out, and add the release to the changelog in README.md.
+const VERSI_APLIKASI = '0.4.0';
 const GAYA_AWAL = { latar: null, jarak: 'pas', rata: null, tegak: null, spasi: 'pas', gradasi: null, jarakHuruf: null, pasOtomatis: true };
 // Fills the gaps of saved designs, so it must not change. New designs add SETUP_BARU on top.
 const SETUP_AWAL = { brand: 'awal', ukuran: '4:5', logo: 'polos', ukuranLogo: 0, posisiLogo: 'bawah-kiri', logoDi: 'ujung', nomor: 'lengkap', posisiNomor: 'atas-kiri' };
