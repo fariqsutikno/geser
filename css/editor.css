@@ -258,7 +258,7 @@ dialog textarea { width: min(500px, 80vw); max-width: 100%; padding: 8px; resize
 @keyframes naik { from { translate: 0 24px; } }
 @media (prefers-reduced-motion: reduce) { #kepala-laci, #isi-kiri, #panel { animation: none !important; } }
 @media (max-width: 820px) {
-  :root { --tinggi-tab: 59px; --tinggi-laci: 50%; }
+  :root { --tinggi-tab: 59px; --tinggi-laci: 46cqh; --tinggi-kepala-laci: 53px; }
   header { gap: 4px; height: 60px; } /* same as the tab bar plus its border */
   #status:not(.gagal) { display: none; }
   #nama { width: 0; flex: 1; min-width: 40px; padding: 0 4px; }
@@ -268,8 +268,12 @@ dialog textarea { width: min(500px, 80vw); max-width: 100%; padding: 8px; resize
   header #setup, header #preview { display: grid; place-items: center; width: 36px; padding: 0; }
   #setup .ikon, #preview .ikon { display: block; font-size: 18px; }
   main { display: flex; flex-direction: column; }
-  /* The tab bar stays put; whatever it opens is a drawer over the slide, so the slide never resizes. */
-  main { position: relative; }
+  /* The tab bar stays put; whatever it opens is a drawer, and the slide moves into the room above it so changes stay visible.
+     The size container lets the drawer and the stage measure the same height. */
+  main { position: relative; container-type: size; }
+  main:not([data-terlipat]) .kerja { margin-bottom: calc(var(--tinggi-laci) + var(--tinggi-kepala-laci)); }
+  main[data-setup]:not([data-terlipat]) .kerja { margin-bottom: var(--tinggi-laci); }
+  main:not([data-terlipat]) #strip { display: none; }
   .kerja { flex: 1; min-height: 0; order: -1; }
   #kiri { flex: none; border: 0; border-top: 1px solid var(--garis); }
   #isi-kiri, #panel { position: absolute; z-index: 3; left: 0; right: 0; bottom: var(--tinggi-tab); height: var(--tinggi-laci); border: 0; background: var(--kertas); box-shadow: 0 -6px 20px rgb(0 0 0 / 0.35); animation: naik 0.18s ease-out; }
@@ -280,7 +284,7 @@ dialog textarea { width: min(500px, 80vw); max-width: 100%; padding: 8px; resize
   #tab-kiri #tombol-ai { display: flex; justify-content: flex-end; color: var(--arang); font-weight: 700; }
   #tombol-ai span { position: relative; z-index: 4; display: grid; place-items: center; width: 48px; height: 48px; margin-top: -22px; border: 3px solid var(--kertas); border-radius: 50%; background: var(--tanda); color: var(--kertas); }
   #tombol-ai:disabled span { background: var(--isian); color: var(--abu); }
-  #kepala-laci { display: flex; align-items: center; justify-content: space-between; position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(var(--tinggi-tab) + var(--tinggi-laci)); padding: 4px 8px 4px 16px; border-bottom: 1px solid var(--garis); border-radius: 16px 16px 0 0; background: var(--kertas); box-shadow: 0 -6px 20px rgb(0 0 0 / 0.35); animation: naik 0.18s ease-out; }
+  #kepala-laci { display: flex; height: var(--tinggi-kepala-laci); align-items: center; justify-content: space-between; position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(var(--tinggi-tab) + var(--tinggi-laci)); padding: 4px 8px 4px 16px; border-bottom: 1px solid var(--garis); border-radius: 16px 16px 0 0; background: var(--kertas); box-shadow: 0 -6px 20px rgb(0 0 0 / 0.35); animation: naik 0.18s ease-out; }
   #kepala-laci h2 { margin: 0; font-size: 15px; }
   #kepala-laci button { width: 44px; min-height: 44px; }
   main[data-terlipat] #kepala-laci, main[data-setup] #kepala-laci { display: none; }

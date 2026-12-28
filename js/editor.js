@@ -4,6 +4,8 @@ const LAMA_PESAN_MS = 4000;
 const JEDA_SIMPAN_MS = 500;
 const TINGGI_STRIP_PX = 84;
 const RUANG_PANGGUNG_PX = 92;
+// A phone trying a layout or style has no element toolbar to leave room for, and needs every pixel.
+const RUANG_PANGGUNG_COBA_HP_PX = 24;
 const LEBAR_PREVIEW_MAKS_PX = 440;
 // Wide slides would be too short to read at the portrait width.
 const LEBAR_PREVIEW_LEBAR_MAKS_PX = 760;
@@ -39,7 +41,7 @@ function gambarPanggung() {
   wadah.replaceChildren();
   const slide = slideTampil();
   const ukuran = UKURAN[karosel.setup.ukuran];
-  const lebar = Math.max(120, Math.min(wadah.clientWidth - 48, (wadah.clientHeight - RUANG_PANGGUNG_PX) * ukuran.lebar / ukuran.tinggi));
+  const lebar = Math.max(120, Math.min(wadah.clientWidth - 48, (wadah.clientHeight - (coba && HP.matches ? RUANG_PANGGUNG_COBA_HP_PX : RUANG_PANGGUNG_PX)) * ukuran.lebar / ukuran.tinggi));
   if (!slide.layout) return wadah.append(h('div', { class: 'kerangka-kosong', style: { width: `${lebar}px`, height: `${lebar * ukuran.tinggi / ukuran.lebar}px` } }, t('Pick a layout for this slide in Layouts.')));
   const bingkai = gambarSlide(slide, ...urutanTayang(aktif), lebar);
   wadah.append(bingkai);
